@@ -360,7 +360,7 @@ export async function sendBookingConfirmationEmail(data: BookingEmailData): Prom
     
     console.log(`📧 Sending email via Resend to: ${data.email}`);
     const { data: result, error } = await resend.emails.send({
-      from: "Booking.com <onboarding@resend.dev>",
+      from: "Booking.com <noreply@rezerwacja-online.com>",
       to: data.email,
       subject: `Potwierdzenie rezerwacji w ${data.hotelName}`,
       html: htmlContent,
