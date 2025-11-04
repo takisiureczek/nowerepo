@@ -13,13 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Lock, Check } from "lucide-react";
 import hotelImage from "@assets/stock_images/modern_hotel_room_in_0a135252.jpg";
-import blikLogoImage from "@assets/image_1762188351073.png";
 import visaLogo from "@assets/visa-logo.png";
 import mastercardLogo from "@assets/mastercard-logo.png";
 import blikLogo from "@assets/blik-logo.png";
-import visaLogo2 from "@assets/visa-logo2.png";
-import mastercardLogo2 from "@assets/mastercard-logo2.png";
-import amexLogo from "@assets/amex-card-logo.png";
 
 if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
   throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
@@ -47,35 +43,6 @@ const bookingSummary: BookingSummary = {
     "Parking",
   ],
 };
-
-// Custom icon components
-const NewCardIcon = () => (
-  <svg className="w-12 h-12" viewBox="0 0 48 48" fill="none">
-    <rect x="8" y="14" width="32" height="20" rx="2" fill="#0071C2" fillOpacity="0.1" stroke="#0071C2" strokeWidth="2"/>
-    <line x1="8" y1="20" x2="40" y2="20" stroke="#0071C2" strokeWidth="2"/>
-    <circle cx="36" cy="38" r="8" fill="#0071C2"/>
-    <path d="M36 34v8M32 38h8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-  </svg>
-);
-
-const BlikIcon = () => (
-  <img src={blikLogoImage} alt="BLIK" className="h-8 object-contain" />
-);
-
-const paymentMethods = [
-  {
-    id: "card",
-    name: "Nowa karta",
-    icon: NewCardIcon,
-    badge: null,
-  },
-  {
-    id: "blik",
-    name: "BLIK",
-    icon: BlikIcon,
-    badge: null,
-  },
-];
 
 // Stripe Checkout Form Component
 function StripeCheckoutFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
@@ -206,7 +173,6 @@ function StripeCheckoutFormInner({ bookingId, onSuccess }: { bookingId: string; 
 
 export default function PaymentPage() {
   const [, navigate] = useLocation();
-  const [selectedMethod, setSelectedMethod] = useState("card");
   const [isSuccess, setIsSuccess] = useState(false);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string>("");
@@ -296,34 +262,6 @@ export default function PaymentPage() {
             <div className="bg-white lg:rounded-lg border-y border-[#E7E7E7] lg:border-x shadow-[0_1px_3px_rgba(0,0,0,0.1)] p-4 lg:p-6 mb-4 lg:mb-6">
               <h3 className="text-lg font-semibold mb-4">Jak chcesz zapłacić?</h3>
 
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6 max-w-[390px]">
-                {paymentMethods.map((method) => (
-                  <button
-                    key={method.id}
-                    onClick={() => setSelectedMethod(method.id)}
-                    className={`relative w-[124px] h-[72px] border-[3px] rounded-lg flex flex-col items-center justify-center gap-1 transition-all hover-elevate ${
-                      selectedMethod === method.id
-                        ? "border-[#0071C2] bg-white"
-                        : "border-[#E7E7E7] bg-white"
-                    }`}
-                    data-testid={`button-payment-${method.id}`}
-                  >
-                    {selectedMethod === method.id && (
-                      <div className="absolute top-1 left-1 w-5 h-5 bg-[#0071C2] rounded-sm flex items-center justify-center">
-                        <Check className="w-3.5 h-3.5 text-white" />
-                      </div>
-                    )}
-                    {method.badge && (
-                      <div className="absolute top-1 right-1 bg-yellow-400 text-black text-[9px] font-bold px-1.5 py-0.5 rounded">
-                        {method.badge}
-                      </div>
-                    )}
-                    {method.icon && <method.icon />}
-                    <span className="text-xs font-medium text-center px-1">{method.name}</span>
-                  </button>
-                ))}
-              </div>
-
               {/* Stripe Payment Form */}
               {isLoading && (
                 <div className="flex items-center justify-center py-12">
@@ -333,19 +271,6 @@ export default function PaymentPage() {
 
               {!isLoading && clientSecret && bookingId && (
                 <div>
-                  <h4 className="font-semibold mb-4">
-                    {selectedMethod === "card" ? "Nowa karta" : "BLIK"}
-                  </h4>
-
-                  {/* Accepted Cards */}
-                  {selectedMethod === "card" && (
-                    <div className="flex items-center gap-3 mb-4">
-                      <img src={visaLogo2} alt="Visa" className="h-4 object-contain" />
-                      <img src={mastercardLogo2} alt="Mastercard" className="h-5 object-contain" />
-                      <img src={amexLogo} alt="American Express" className="h-5 object-contain" />
-                    </div>
-                  )}
-
                   <Elements stripe={stripePromise} options={{
                     clientSecret,
                     appearance: {
