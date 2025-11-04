@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { type BookingSummary, type InsertBookingPayment } from "@shared/schema";
@@ -181,7 +182,50 @@ export default function PaymentPage() {
   const [clientSecret, setClientSecret] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [stripePromise] = useState(() => getStripePromise());
+  const [bookingSummaryState, setBookingSummaryState] = useState<BookingSummary>(bookingSummary);
   const { toast } = useToast();
+
+  // Get booking code from URL query params
+  const urlParams = new URLSearchParams(window.location.search);
+  const bookingCode = urlParams.get("b");
+
+  // Fetch booking data by token
+  const { data: tokenBookingData, isLoading: isLoadingToken } = useQuery<{ booking: any }>({
+    queryKey: ["/api/bookings/token", bookingCode],
+    enabled: !!bookingCode,
+  });
+
+  // Update booking summary when token data is loaded
+  useEffect(() => {
+    if (tokenBookingData?.booking) {
+      const booking = tokenBookingData.booking;
+      
+      console.log("💳 PaymentPage - Loaded booking data:", booking);
+      
+      // Update booking summary with data from token
+      setBookingSummaryState({
+        hotelName: booking.hotelName,
+        hotelImage: booking.hotelImage || hotelImage,
+        rating: 9.1,
+        reviewScore: "Znakomity",
+        location: booking.hotelAddress || "Łąkowa 59, 80-769 Gdańsk, Polska",
+        checkIn: booking.checkIn,
+        checkOut: booking.checkOut,
+        nights: booking.nights,
+        guests: booking.guests,
+        roomType: `${booking.rooms || 1} pokój dla ${booking.guests} dorosłych`,
+        basePrice: parseFloat(booking.basePrice),
+        vatAmount: parseFloat(booking.vatAmount),
+        cityTax: parseFloat(booking.cityTax),
+        totalPrice: parseFloat(booking.totalPrice),
+        features: [
+          "Zwierzęta domowe są akceptowane",
+          "Bezpłatne Wi-Fi",
+          "Parking",
+        ],
+      });
+    }
+  }, [tokenBookingData]);
 
   // Check if booking ID exists and create payment intent
   useEffect(() => {
@@ -192,8 +236,18 @@ export default function PaymentPage() {
     }
     setBookingId(storedBookingId);
 
+    // Wait for booking data to be loaded before creating payment intent
+    if (!tokenBookingData?.booking) {
+      return;
+    }
+
+    const booking = tokenBookingData.booking;
+    const actualPrice = parseFloat(booking.totalPrice);
+
+    console.log("💰 Creating payment intent with price:", actualPrice);
+
     apiRequest("POST", "/api/create-payment-intent", { 
-      amount: bookingSummary.totalPrice,
+      amount: actualPrice,
       bookingId: storedBookingId 
     })
       .then((res) => res.json())
@@ -214,7 +268,7 @@ export default function PaymentPage() {
         console.error("Payment intent error:", error);
         setIsLoading(false);
       });
-  }, [navigate, toast]);
+  }, [navigate, toast, tokenBookingData]);
 
   return (
     <div className="min-h-screen bg-[#F5F5F5]">
@@ -226,7 +280,7 @@ export default function PaymentPage() {
           {/* Booking Summary - on top for mobile, sidebar for desktop */}
           <div className="lg:col-span-2">
             <div className="lg:sticky lg:top-4">
-              <BookingSummaryComponent summary={bookingSummary} />
+              <BookingSummaryComponent summary={bookingSummaryState} />
             </div>
           </div>
 
@@ -267,13 +321,13 @@ export default function PaymentPage() {
               <h3 className="text-lg font-semibold mb-4">Jak chcesz zapłacić?</h3>
 
               {/* Stripe Payment Form */}
-              {isLoading && (
+              {(isLoading || isLoadingToken) && (
                 <div className="flex items-center justify-center py-12">
                   <div className="animate-spin w-8 h-8 border-4 border-[#0071C2] border-t-transparent rounded-full" />
                 </div>
               )}
 
-              {!isLoading && clientSecret && bookingId && (
+              {!isLoading && !isLoadingToken && clientSecret && bookingId && (
                 <div>
                   <Elements stripe={stripePromise} options={{
                     clientSecret,
