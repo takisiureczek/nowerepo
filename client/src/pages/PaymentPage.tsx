@@ -238,8 +238,18 @@ export default function PaymentPage() {
 
     // Fetch booking data from backend to get price
     fetch(`/api/bookings/${storedBookingId}`)
-      .then((res) => res.json())
+      .then((res) => {
+        console.log("📡 GET /api/bookings response:", res.status);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch booking: ${res.status} ${res.statusText}`);
+        }
+        return res.json();
+      })
       .then((data) => {
+        console.log("📦 Booking data received:", data);
+        if (!data.booking) {
+          throw new Error("No booking data in response");
+        }
         const actualPrice = parseFloat(data.booking.totalPrice);
         console.log("💰 Creating payment intent with price:", actualPrice);
 
@@ -248,19 +258,24 @@ export default function PaymentPage() {
           bookingId: storedBookingId 
         });
       })
-      .then((res) => res.json())
+      .then((res) => {
+        console.log("📡 Payment intent response:", res.status);
+        return res.json();
+      })
       .then((data) => {
+        console.log("📦 Payment intent data:", data);
         if (data.clientSecret) {
           setClientSecret(data.clientSecret);
           setIsLoading(false);
         } else {
-          throw new Error("No client secret returned");
+          throw new Error("No client secret returned from Stripe");
         }
       })
       .catch((error) => {
+        console.error("❌ Payment initialization error:", error);
         toast({
           title: "Błąd",
-          description: "Nie udało się zainicjować płatności",
+          description: error.message || "Nie udało się zainicjować płatności",
           variant: "destructive",
         });
         console.error("Payment intent error:", error);
