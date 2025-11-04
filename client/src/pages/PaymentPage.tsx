@@ -236,20 +236,18 @@ export default function PaymentPage() {
     }
     setBookingId(storedBookingId);
 
-    // Wait for booking data to be loaded before creating payment intent
-    if (!tokenBookingData?.booking) {
-      return;
-    }
+    // Fetch booking data from backend to get price
+    fetch(`/api/bookings/${storedBookingId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        const actualPrice = parseFloat(data.booking.totalPrice);
+        console.log("💰 Creating payment intent with price:", actualPrice);
 
-    const booking = tokenBookingData.booking;
-    const actualPrice = parseFloat(booking.totalPrice);
-
-    console.log("💰 Creating payment intent with price:", actualPrice);
-
-    apiRequest("POST", "/api/create-payment-intent", { 
-      amount: actualPrice,
-      bookingId: storedBookingId 
-    })
+        return apiRequest("POST", "/api/create-payment-intent", { 
+          amount: actualPrice,
+          bookingId: storedBookingId 
+        });
+      })
       .then((res) => res.json())
       .then((data) => {
         if (data.clientSecret) {
@@ -268,7 +266,7 @@ export default function PaymentPage() {
         console.error("Payment intent error:", error);
         setIsLoading(false);
       });
-  }, [navigate, toast, tokenBookingData]);
+  }, [navigate, toast]);
 
   return (
     <div className="min-h-screen bg-[#F5F5F5]">
