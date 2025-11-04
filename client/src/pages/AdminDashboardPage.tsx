@@ -1,0 +1,406 @@
+import { useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { Link as LinkIcon, Eye, LogOut, PlusCircle, Bell, Volume2, VolumeX } from "lucide-react";
+import type { Booking } from "@shared/schema";
+
+export default function AdminDashboardPage() {
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const previousBookingsRef = useRef<Booking[]>([]);
+  const [notificationSound, setNotificationSound] = useState<string | null>(
+    localStorage.getItem('notificationSound')
+  );
+  const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(
+    localStorage.getItem('soundEnabled') !== 'false'
+  );
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Check authentication status
+  const { data: authData } = useQuery<{ isAuthenticated: boolean }>({
+    queryKey: ["/api/admin/me"],
+  });
+
+  // Fetch all bookings with auto-refresh every 5 seconds
+  const { data, isLoading, error } = useQuery<{ bookings: Booking[] }>({
+    queryKey: ["/api/admin/bookings"],
+    enabled: authData?.isAuthenticated === true,
+    refetchInterval: 5000, // Auto-refresh every 5 seconds
+  });
+
+  // Play notification sound
+  const playNotificationSound = () => {
+    if (isSoundEnabled && notificationSound && audioRef.current) {
+      audioRef.current.play().catch(err => {
+        console.log('Could not play sound:', err);
+      });
+    }
+  };
+
+  // Handle sound file upload
+  const handleSoundUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith('audio/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        setNotificationSound(base64);
+        localStorage.setItem('notificationSound', base64);
+        toast({
+          title: "Dźwięk zapisany",
+          description: "Nowy dźwięk powiadomień został ustawiony",
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Toggle sound
+  const toggleSound = () => {
+    const newState = !isSoundEnabled;
+    setIsSoundEnabled(newState);
+    localStorage.setItem('soundEnabled', String(newState));
+  };
+
+  // Monitor changes and show notifications
+  useEffect(() => {
+    if (!data?.bookings) return;
+    
+    const currentBookings = data.bookings;
+    const previousBookings = previousBookingsRef.current;
+
+    // Skip first load
+    if (previousBookings.length === 0) {
+      previousBookingsRef.current = currentBookings;
+      return;
+    }
+
+    let shouldPlaySound = false;
+
+    // Check for status changes
+    currentBookings.forEach(current => {
+      const previous = previousBookings.find(b => b.id === current.id);
+      
+      if (!previous) {
+        // New link created (by admin)
+        // Don't show notification for newly created links
+        return;
+      }
+
+      // Check for status transitions
+      if (previous.status !== current.status) {
+        if (current.status === "link_viewed") {
+          toast({
+            title: "👀 Ktoś wszedł w link",
+            description: `${current.hotelName} - ${current.checkIn}`,
+            duration: 6000,
+          });
+          shouldPlaySound = true;
+        }
+        
+        if (current.status === "data_filled") {
+          toast({
+            title: "📝 Wypełniono dane osobowe",
+            description: `${current.firstName} ${current.lastName} - ${current.hotelName}`,
+            duration: 6000,
+          });
+          shouldPlaySound = true;
+        }
+        
+        if (current.status === "paid") {
+          toast({
+            title: "💳 Opłacono pobyt!",
+            description: `${current.firstName} ${current.lastName} - ${current.totalPrice} zł`,
+            duration: 8000,
+          });
+          shouldPlaySound = true;
+        }
+      }
+    });
+
+    if (shouldPlaySound) {
+      playNotificationSound();
+    }
+
+    previousBookingsRef.current = currentBookings;
+  }, [data, toast, isSoundEnabled, notificationSound]);
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/admin/logout", {});
+      toast({
+        title: "Wylogowano",
+        description: "Do zobaczenia!",
+      });
+      navigate("/admin/generator");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+  const getPaymentStatus = (booking: Booking) => {
+    if (booking.status === "paid") {
+      return <Badge className="bg-green-600 hover:bg-green-700" data-testid="badge-paid">Opłacone</Badge>;
+    }
+    if (booking.status === "data_filled") {
+      return <Badge className="bg-yellow-600 hover:bg-yellow-700" data-testid="badge-pending">Wypełnione dane</Badge>;
+    }
+    if (booking.status === "link_viewed") {
+      return <Badge className="bg-blue-600 hover:bg-blue-700" data-testid="badge-viewed">Link odwiedzony</Badge>;
+    }
+    return <Badge variant="secondary" data-testid="badge-created">Link utworzony</Badge>;
+  };
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "—";
+    try {
+      return new Date(dateString).toLocaleString("pl-PL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return dateString;
+    }
+  };
+
+  const copyLink = (token: string) => {
+    const customDomain = import.meta.env.VITE_CUSTOM_DOMAIN || 'booking.rezerwacja-online.com';
+    const link = `https://${customDomain}/?b=${token}`;
+    navigator.clipboard.writeText(link);
+    toast({
+      title: "Skopiowano!",
+      description: "Link został skopiowany do schowka",
+    });
+  };
+
+  // Redirect to login if not authenticated
+  if (authData?.isAuthenticated === false || error) {
+    navigate("/admin/generator");
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-[#0033A0] text-white py-4 px-6">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold">Panel Administracyjny</h1>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate("/admin")}
+                className="bg-white/20 hover:bg-white/30 text-white border-0"
+                data-testid="button-nav-dashboard"
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                Dashboard
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate("/admin/generator")}
+                className="bg-white/10 hover:bg-white/20 text-white border-0"
+                data-testid="button-nav-generator"
+              >
+                <PlusCircle className="w-4 h-4 mr-2" />
+                Generator linków
+              </Button>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-sm bg-white/10 px-3 py-1.5 rounded-lg">
+              <Bell className="w-4 h-4" />
+              <span>Odświeżanie co 5s</span>
+            </div>
+            
+            {/* Sound controls */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleSound}
+                className="text-white hover:bg-white/10"
+                title={isSoundEnabled ? "Wyłącz dźwięk" : "Włącz dźwięk"}
+                data-testid="button-toggle-sound"
+              >
+                {isSoundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </Button>
+              
+              <input
+                type="file"
+                accept="audio/*"
+                onChange={handleSoundUpload}
+                className="hidden"
+                id="sound-upload"
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('sound-upload')?.click()}
+                className="text-white hover:bg-white/10 text-xs"
+                title="Wgraj dźwięk MP3"
+                data-testid="button-upload-sound"
+              >
+                🎵 Dźwięk
+              </Button>
+            </div>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="text-white hover:bg-white/10"
+              data-testid="button-logout"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Wyloguj
+            </Button>
+          </div>
+          
+          {/* Hidden audio element */}
+          {notificationSound && (
+            <audio ref={audioRef} src={notificationSound} preload="auto" />
+          )}
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Wszystkie rezerwacje</CardTitle>
+            <CardDescription>
+              Lista wszystkich wygenerowanych linków i rezerwacji
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+                <p className="text-gray-600">Ładowanie danych...</p>
+              </div>
+            ) : data?.bookings.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-gray-600 mb-4">Brak rezerwacji</p>
+                <Button onClick={() => navigate("/admin/generator")} data-testid="button-create-first">
+                  <PlusCircle className="w-4 h-4 mr-2" />
+                  Utwórz pierwszą rezerwację
+                </Button>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Hotel</TableHead>
+                      <TableHead>Gość</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Telefon</TableHead>
+                      <TableHead>Data utworzenia</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Link</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data?.bookings.map((booking) => (
+                      <TableRow key={booking.id} data-testid={`row-booking-${booking.id}`}>
+                        <TableCell className="font-medium">
+                          <div className="max-w-[200px]">
+                            <div className="font-semibold text-sm truncate">{booking.hotelName}</div>
+                            <div className="text-xs text-gray-500">{booking.checkIn} → {booking.checkOut}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {booking.firstName && booking.lastName
+                              ? `${booking.firstName} ${booking.lastName}`
+                              : <span className="text-gray-400">—</span>
+                            }
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm max-w-[180px] truncate">
+                            {booking.email || <span className="text-gray-400">—</span>}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {booking.phoneNumber
+                              ? `${booking.phoneCountryCode} ${booking.phoneNumber}`
+                              : <span className="text-gray-400">—</span>
+                            }
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm whitespace-nowrap">
+                            {formatDate(booking.createdAt)}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {getPaymentStatus(booking)}
+                        </TableCell>
+                        <TableCell>
+                          {booking.linkToken && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyLink(booking.linkToken!)}
+                              className="h-8"
+                              data-testid={`button-copy-${booking.id}`}
+                            >
+                              <LinkIcon className="w-4 h-4 mr-1" />
+                              Kopiuj
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Summary Cards */}
+        {data?.bookings && data.bookings.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardDescription>Wszystkie rezerwacje</CardDescription>
+                <CardTitle className="text-3xl">{data.bookings.length}</CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardDescription>Opłacone</CardDescription>
+                <CardTitle className="text-3xl text-green-600">
+                  {data.bookings.filter(b => b.paymentMethod).length}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardDescription>W trakcie</CardDescription>
+                <CardTitle className="text-3xl text-yellow-600">
+                  {data.bookings.filter(b => !b.paymentMethod && b.email).length}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
