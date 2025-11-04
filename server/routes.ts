@@ -167,6 +167,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Send confirmation email after successful payment
       try {
+        console.log(`📧 Preparing to send confirmation email to ${updatedBooking.email}`);
+        
         // Generate confirmation number and PIN
         const confirmationNumber = `${Math.floor(10000 + Math.random() * 90000)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
         const pinCode = `S${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -181,6 +183,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Format phone number
         const fullPhone = `${updatedBooking.phoneCountryCode} ${updatedBooking.phoneNumber}`;
 
+        console.log(`📧 Sending email with confirmation: ${confirmationNumber}, PIN: ${pinCode}`);
+        
         // Send email
         await sendBookingConfirmationEmail({
           firstName: updatedBooking.firstName,

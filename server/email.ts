@@ -347,14 +347,18 @@ function createBookingConfirmationHTML(data: BookingEmailData): string {
 }
 
 export async function sendBookingConfirmationEmail(data: BookingEmailData): Promise<void> {
+  console.log(`📧 sendBookingConfirmationEmail called for: ${data.email}`);
+  
   if (!resend) {
     console.warn("⚠️ RESEND_API_KEY not configured - skipping email send");
     return;
   }
 
   try {
+    console.log(`📧 Creating HTML content for booking confirmation...`);
     const htmlContent = createBookingConfirmationHTML(data);
     
+    console.log(`📧 Sending email via Resend to: ${data.email}`);
     const { data: result, error } = await resend.emails.send({
       from: "Booking.com <onboarding@resend.dev>",
       to: data.email,
@@ -363,13 +367,13 @@ export async function sendBookingConfirmationEmail(data: BookingEmailData): Prom
     });
 
     if (error) {
-      console.error("Error sending email:", error);
+      console.error("❌ Resend API error:", error);
       throw new Error(`Failed to send email: ${error.message}`);
     }
 
-    console.log("✓ Email sent successfully:", result);
+    console.log("✅ Email sent successfully via Resend:", result);
   } catch (error: any) {
-    console.error("Failed to send booking confirmation email:", error);
+    console.error("❌ Failed to send booking confirmation email:", error);
     throw error;
   }
 }
