@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 interface BookingEmailData {
   // Guest information
@@ -347,6 +347,11 @@ function createBookingConfirmationHTML(data: BookingEmailData): string {
 }
 
 export async function sendBookingConfirmationEmail(data: BookingEmailData): Promise<void> {
+  if (!resend) {
+    console.warn("⚠️ RESEND_API_KEY not configured - skipping email send");
+    return;
+  }
+
   try {
     const htmlContent = createBookingConfirmationHTML(data);
     
