@@ -104,10 +104,34 @@ export default function AdminGeneratorPage() {
       }
 
       setImageFile(file);
+      
+      // Compress image before uploading
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-        bookingForm.setValue("hotelImage", reader.result as string);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          
+          // Resize if too large (max 1200px width)
+          const maxWidth = 1200;
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width;
+            width = maxWidth;
+          }
+          
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+          
+          // Compress to JPEG with 0.8 quality
+          const compressed = canvas.toDataURL('image/jpeg', 0.8);
+          setImagePreview(compressed);
+          bookingForm.setValue("hotelImage", compressed);
+        };
+        img.src = reader.result as string;
       };
       reader.readAsDataURL(file);
     }
@@ -157,8 +181,10 @@ export default function AdminGeneratorPage() {
     },
     onSuccess: (data: any) => {
       setGeneratedLink(data.link);
-      // Invalidate bookings cache to refresh the list immediately
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/bookings"] });
+      // Invalidate bookings cache to refresh the list - but don't wait for it
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/bookings"] });
+      }, 100);
       toast({
         title: "Link wygenerowany",
         description: "Skopiuj link i wyślij go klientowi",

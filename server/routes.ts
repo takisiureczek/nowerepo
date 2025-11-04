@@ -326,9 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Generate unique link for booking
   app.post("/api/admin/generate-link", requireAdmin, async (req, res) => {
     try {
-      console.log("Generate link request body:", JSON.stringify(req.body, null, 2));
       const bookingData = adminEditBookingSchema.parse(req.body);
-      console.log("Parsed booking data:", JSON.stringify(bookingData, null, 2));
       
       // Generate short unique code (8 characters)
       const token = crypto.randomBytes(4).toString('hex');
@@ -363,8 +361,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         linkToken: token,
         linkExpiry: expiry.toISOString(),
       });
-
-      console.log("Booking created successfully:", booking.id);
 
       // Generate URL with short code using custom domain or request host
       // Use CUSTOM_DOMAIN env var if set, otherwise use the current request's host
