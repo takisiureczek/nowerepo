@@ -123,9 +123,12 @@ export default function PersonalDetailsPage() {
       sessionStorage.setItem("bookingId", booking.id);
       
       // Mark link as viewed (only once) - include token for verification
+      console.log("🔵 Marking link as viewed - Booking ID:", booking.id, "Token:", bookingCode);
       apiRequest("POST", `/api/bookings/${booking.id}/viewed`, { 
         token: bookingCode 
-      }).catch(console.error);
+      })
+        .then(() => console.log("✅ Link marked as viewed successfully"))
+        .catch(error => console.error("❌ Error marking link as viewed:", error));
       
       // Update booking summary with data from token
       setBookingSummaryState({

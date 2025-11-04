@@ -29,11 +29,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mark booking link as viewed
   app.post("/api/bookings/:id/viewed", async (req, res) => {
     try {
+      console.log("🔵 /viewed endpoint called - ID:", req.params.id, "Token:", req.body.token);
       const { id } = req.params;
       const { token } = req.body;
       
       // Verify token is provided
       if (!token) {
+        console.log("❌ No token provided");
         return res.status(400).json({ 
           message: "Brak tokenu dostępu. Nieprawidłowy link rezerwacji." 
         });
@@ -41,11 +43,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const booking = await storage.getBooking(id);
       if (!booking) {
+        console.log("❌ Booking not found:", id);
         return res.status(404).json({ message: "Rezerwacja nie została znaleziona" });
       }
 
+      console.log("📋 Booking found - Status:", booking.status, "LinkToken:", booking.linkToken);
+
       // Verify token matches booking's linkToken
       if (booking.linkToken !== token) {
+        console.log("❌ Token mismatch - Expected:", booking.linkToken, "Got:", token);
         return res.status(403).json({ 
           message: "Nieprawidłowy token dostępu. Brak uprawnień do tej rezerwacji." 
         });
@@ -53,11 +59,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Only update if status is still link_created
       if (booking.status === "link_created") {
+        console.log("✅ Updating status to link_viewed");
         await storage.updateBooking(id, { status: "link_viewed" });
+      } else {
+        console.log("ℹ️  Status already changed:", booking.status);
       }
 
       res.json({ success: true });
     } catch (error: any) {
+      console.log("❌ Error in /viewed:", error.message);
       res.status(500).json({ message: "Błąd serwera: " + error.message });
     }
   });
