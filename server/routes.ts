@@ -356,9 +356,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("Booking created successfully:", booking.id);
 
-      // Generate URL with short code using custom domain or fallback
-      const customDomain = process.env.CUSTOM_DOMAIN || 'booking.rezerwacja-online.com';
-      const link = `https://${customDomain}/?b=${token}`;
+      // Generate URL with short code using custom domain or request host
+      // Use CUSTOM_DOMAIN env var if set, otherwise use the current request's host
+      const customDomain = process.env.CUSTOM_DOMAIN || req.get('host') || 'localhost:5000';
+      const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+      const link = `${protocol}://${customDomain}/?b=${token}`;
 
       res.json({ 
         booking,
