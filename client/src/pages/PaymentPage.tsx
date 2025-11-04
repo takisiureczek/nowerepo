@@ -17,10 +17,13 @@ import visaLogo from "@assets/visa-logo.png";
 import mastercardLogo from "@assets/mastercard-logo.png";
 import blikLogo from "@assets/blik-logo.png";
 
-if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
-}
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Lazy load Stripe to avoid CDN loading issues
+const getStripePromise = () => {
+  if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
+    throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
+  }
+  return loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+};
 
 const bookingSummary: BookingSummary = {
   hotelName: "Noli Gdansk Old Town",
@@ -177,6 +180,7 @@ export default function PaymentPage() {
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
+  const [stripePromise] = useState(() => getStripePromise());
   const { toast } = useToast();
 
   // Check if booking ID exists and create payment intent
