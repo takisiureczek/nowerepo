@@ -225,6 +225,22 @@ export default function PaymentPage() {
       
       console.log("💳 PaymentPage - Loaded booking data:", booking);
       
+      // Helper function for proper Polish plural forms
+      const getRoomText = (rooms: number) => {
+        if (rooms === 1) return "pokój";
+        if (rooms >= 2 && rooms <= 4) return "pokoje";
+        return "pokoi";
+      };
+      
+      const getGuestsText = (guests: number) => {
+        if (guests === 1) return "osoby";
+        if (guests >= 2 && guests <= 4) return "osób";
+        return "osób";
+      };
+      
+      const roomCount = booking.rooms || 1;
+      const guestCount = booking.guests;
+      
       // Update booking summary with data from token
       setBookingSummaryState({
         hotelName: booking.hotelName,
@@ -236,7 +252,7 @@ export default function PaymentPage() {
         checkOut: booking.checkOut,
         nights: booking.nights,
         guests: booking.guests,
-        roomType: `${booking.rooms || 1} pokój dla ${booking.guests} dorosłych`,
+        roomType: `${roomCount} ${getRoomText(roomCount)} dla ${guestCount} ${getGuestsText(guestCount)}`,
         basePrice: parseFloat(booking.basePrice),
         vatAmount: parseFloat(booking.vatAmount),
         cityTax: parseFloat(booking.cityTax),

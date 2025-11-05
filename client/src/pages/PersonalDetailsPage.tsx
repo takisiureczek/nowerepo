@@ -131,6 +131,22 @@ export default function PersonalDetailsPage() {
         .catch(error => console.error("❌ Error marking link as viewed:", error));
       
       // Update booking summary with data from token
+      // Helper function for proper Polish plural forms
+      const getRoomText = (rooms: number) => {
+        if (rooms === 1) return "pokój";
+        if (rooms >= 2 && rooms <= 4) return "pokoje";
+        return "pokoi";
+      };
+      
+      const getGuestsText = (guests: number) => {
+        if (guests === 1) return "osoby";
+        if (guests >= 2 && guests <= 4) return "osób";
+        return "osób";
+      };
+      
+      const roomCount = booking.rooms || 1;
+      const guestCount = booking.guests;
+      
       setBookingSummaryState({
         hotelName: booking.hotelName,
         hotelImage: booking.hotelImage || hotelImage,
@@ -141,7 +157,7 @@ export default function PersonalDetailsPage() {
         checkOut: booking.checkOut,
         nights: booking.nights,
         guests: booking.guests,
-        roomType: `${booking.rooms || 1} pokój dla ${booking.guests} dorosłych`,
+        roomType: `${roomCount} ${getRoomText(roomCount)} dla ${guestCount} ${getGuestsText(guestCount)}`,
         basePrice: parseFloat(booking.basePrice),
         vatAmount: parseFloat(booking.vatAmount),
         cityTax: parseFloat(booking.cityTax),
@@ -490,10 +506,9 @@ export default function PersonalDetailsPage() {
                 Warto wiedzieć:
               </h3>
               <ul className="text-sm space-y-1 text-gray-700">
-                <li>• Otrzymujesz studio na wyłączność, czyli całe miejsce tylko dla Ciebie!</li>
+                <li>• Otrzymujesz domek na wyłączność, czyli całe miejsce tylko dla Ciebie!</li>
                 <li>
-                  • Rezerwujesz ostatni dostępny na naszej stronie Studio typu Standard w obiekcie Noli
-                  Gdansk Old Town.
+                  • Rezerwujesz ostatni dostępny na naszej stronie domek w obiekcie {bookingSummaryState.hotelName}.
                 </li>
               </ul>
             </div>

@@ -22,6 +22,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**November 5, 2025 - Critical Payment Security & UI Improvements:**
+- **CRITICAL SECURITY FIX**: Made paymentIntentId required in schema to prevent bypassing Stripe verification
+  - Backend now rejects all payment submissions without verified Stripe payment (HTTP 400)
+  - Prevents fraudulent confirmation emails being sent without successful payment
+  - Double verification: Frontend checks `paymentIntent.status === "succeeded"` AND backend verifies in Stripe API
+- Improved payment error handling with retry capability
+  - Clear error messages: "Płatność nie powiodła się - spróbuj ponownie"
+  - Form remains active after errors, user can attempt payment again without refreshing
+- **Polish grammar corrections**:
+  - Fixed room/guest plural forms: "2 pokoje dla 4 osób" (was: "2 pokój dla 4 dorosłych")
+  - Proper Polish inflection rules applied: pokój/pokoje/pokoi, osoby/osób
+- **Dynamic property name in info box**:
+  - Changed "studio" to "domek" throughout
+  - Info box now displays actual property name from hotelName: "Rezerwujesz ostatni dostępny na naszej stronie domek w obiekcie {hotelName}"
+
 **November 4, 2025 - Email Confirmation System & Bug Fixes:**
 - Integrated Resend API for automated email confirmations after payment completion
 - Created 1:1 Booking.com email template with proper styling (clean, minimalist design)
