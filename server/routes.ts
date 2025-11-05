@@ -544,52 +544,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Test email endpoint
-  app.post("/api/test-email", async (req, res) => {
-    try {
-      const { email } = req.body;
-      
-      if (!email) {
-        return res.status(400).json({ message: "Email is required" });
-      }
-      
-      console.log(`📧 Sending test email to: ${email}`);
-      
-      await sendBookingConfirmationEmail({
-        firstName: "Jan",
-        lastName: "Testowy",
-        email: email,
-        phone: "+48 123 456 789",
-        hotelName: "Test Hotel",
-        hotelAddress: "ul. Testowa 123, 00-000 Warszawa",
-        checkIn: "pt. 8 lis. 2025",
-        checkOut: "nd. 10 lis. 2025",
-        checkInTime: "15:00",
-        checkOutTime: "11:00",
-        nights: 2,
-        rooms: 1,
-        guests: 2,
-        basePrice: "500.00",
-        vatAmount: "40.00",
-        totalPrice: "540.00",
-        paymentMethod: "card",
-        cardNumber: "4242",
-        paymentDate: new Date().toLocaleDateString('pl-PL'),
-        confirmationNumber: "12345-ABCD",
-        pinCode: "STEST",
-      });
-      
-      res.json({ success: true, message: "Test email sent!" });
-    } catch (error: any) {
-      console.error("❌ Test email error:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "Failed to send test email", 
-        error: error.message 
-      });
-    }
-  });
-
   const httpServer = createServer(app);
 
   return httpServer;
