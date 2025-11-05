@@ -76,6 +76,7 @@ export const insertBookingPersonalDetailsSchema = createInsertSchema(bookings).p
 
 export const insertBookingPaymentSchema = z.object({
   paymentMethod: z.string(),
+  paymentIntentId: z.string().min(1, "Payment Intent ID is required"),
   cardholderName: z.string().optional(),
   cardNumber: z.string().optional(),
   cardExpiry: z.string().optional(),

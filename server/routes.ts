@@ -134,6 +134,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/bookings/:id/payment", async (req, res) => {
     try {
       const { id } = req.params;
+      const { paymentIntentId } = req.body;
       
       // Validate payment details
       const paymentDetails = insertBookingPaymentSchema.parse(req.body);
@@ -150,6 +151,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (existingBooking.status !== "data_filled") {
         return res.status(409).json({
           message: "Nieprawidłowy status rezerwacji. Dane osobowe muszą być najpierw wypełnione.",
+        });
+      }
+
+      // CRITICAL: Verify payment was actually successful in Stripe
+      if (!paymentIntentId) {
+        console.error("❌ No paymentIntentId provided");
+        return res.status(400).json({
+          message: "Brak identyfikatora płatności",
+        });
+      }
+
+      try {
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        
+        console.log(`🔍 Stripe PaymentIntent status: ${paymentIntent.status}`);
+        
+        if (paymentIntent.status !== "succeeded") {
+          console.error(`❌ Payment not successful. Status: ${paymentIntent.status}`);
+          return res.status(400).json({
+            message: "Płatność nie została zatwierdzona",
+            paymentStatus: paymentIntent.status,
+          });
+        }
+        
+        console.log(`✅ Payment verified successfully in Stripe`);
+      } catch (stripeError: any) {
+        console.error("❌ Failed to verify payment in Stripe:", stripeError);
+        return res.status(500).json({
+          message: "Nie udało się zweryfikować płatności",
         });
       }
 

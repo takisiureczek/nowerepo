@@ -49,7 +49,7 @@ const bookingSummary: BookingSummary = {
 };
 
 // Stripe Checkout Form Component
-function StripeCheckoutFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
+function StripeCheckoutFormInner({ bookingId, onSuccess, paymentIntentId }: { bookingId: string; onSuccess: () => void; paymentIntentId: string }) {
   const stripe = useStripe();
   const elements = useElements();
   const [, navigate] = useLocation();
@@ -66,7 +66,7 @@ function StripeCheckoutFormInner({ bookingId, onSuccess }: { bookingId: string; 
     setIsProcessing(true);
 
     try {
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
           return_url: `${window.location.origin}/payment`,
@@ -75,38 +75,60 @@ function StripeCheckoutFormInner({ bookingId, onSuccess }: { bookingId: string; 
       });
 
       if (error) {
+        console.error("❌ Stripe payment error:", error);
         toast({
-          title: "Błąd płatności",
-          description: error.message || "Wystąpił błąd podczas przetwarzania płatności",
+          title: "Płatność nie powiodła się",
+          description: error.message || "Wystąpił błąd podczas przetwarzania płatności. Spróbuj ponownie.",
           variant: "destructive",
         });
         setIsProcessing(false);
-      } else {
-        const response = await apiRequest("PATCH", `/api/bookings/${bookingId}/payment`, {
-          paymentMethod: "card",
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.message || "Nie udało się przetworzyć płatności");
-        }
-
-        onSuccess();
-        
-        toast({
-          title: "Rezerwacja zakończona!",
-          description: "Twoja rezerwacja została pomyślnie zapisana. Potwierdzenie zostało wysłane na e-mail.",
-        });
-
-        setTimeout(() => {
-          sessionStorage.removeItem("bookingId");
-        }, 3000);
+        return;
       }
+
+      // Verify payment succeeded
+      if (!paymentIntent || paymentIntent.status !== "succeeded") {
+        console.error("❌ Payment not succeeded. Status:", paymentIntent?.status);
+        toast({
+          title: "Płatność nie została zatwierdzona",
+          description: "Płatność wymaga dodatkowych kroków lub została odrzucona. Spróbuj ponownie.",
+          variant: "destructive",
+        });
+        setIsProcessing(false);
+        return;
+      }
+
+      console.log("✅ Payment succeeded in Stripe:", paymentIntent.id);
+
+      // Now update backend with successful payment
+      const response = await apiRequest("PATCH", `/api/bookings/${bookingId}/payment`, {
+        paymentMethod: "card",
+        paymentIntentId: paymentIntent.id,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("❌ Backend payment update failed:", result);
+        throw new Error(result.message || "Nie udało się przetworzyć płatności");
+      }
+
+      console.log("✅ Booking updated successfully");
+      
+      onSuccess();
+      
+      toast({
+        title: "Rezerwacja zakończona!",
+        description: "Twoja rezerwacja została pomyślnie zapisana. Potwierdzenie zostało wysłane na e-mail.",
+      });
+
+      setTimeout(() => {
+        sessionStorage.removeItem("bookingId");
+      }, 3000);
     } catch (error: any) {
+      console.error("❌ Payment processing error:", error);
       toast({
         title: "Błąd płatności",
-        description: error.message || "Wystąpił błąd podczas przetwarzania płatności",
+        description: error.message || "Wystąpił błąd podczas przetwarzania płatności. Spróbuj ponownie.",
         variant: "destructive",
       });
       setIsProcessing(false);
@@ -180,6 +202,7 @@ export default function PaymentPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string>("");
+  const [paymentIntentId, setPaymentIntentId] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [stripePromise] = useState(() => getStripePromise());
   const [bookingSummaryState, setBookingSummaryState] = useState<BookingSummary>(bookingSummary);
@@ -264,11 +287,12 @@ export default function PaymentPage() {
       })
       .then((data) => {
         console.log("📦 Payment intent data:", data);
-        if (data.clientSecret) {
+        if (data.clientSecret && data.paymentIntentId) {
           setClientSecret(data.clientSecret);
+          setPaymentIntentId(data.paymentIntentId);
           setIsLoading(false);
         } else {
-          throw new Error("No client secret returned from Stripe");
+          throw new Error("No client secret or payment intent ID returned from Stripe");
         }
       })
       .catch((error) => {
@@ -340,7 +364,7 @@ export default function PaymentPage() {
                 </div>
               )}
 
-              {!isLoading && !isLoadingToken && clientSecret && bookingId && (
+              {!isLoading && !isLoadingToken && clientSecret && bookingId && paymentIntentId && (
                 <div>
                   <Elements stripe={stripePromise} options={{
                     clientSecret,
@@ -358,7 +382,8 @@ export default function PaymentPage() {
                   }}>
                     <StripeCheckoutFormInner 
                       bookingId={bookingId} 
-                      onSuccess={() => setIsSuccess(true)} 
+                      onSuccess={() => setIsSuccess(true)}
+                      paymentIntentId={paymentIntentId}
                     />
                   </Elements>
                 </div>
