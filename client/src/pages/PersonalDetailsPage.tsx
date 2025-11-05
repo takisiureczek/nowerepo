@@ -508,7 +508,7 @@ export default function PersonalDetailsPage() {
               <ul className="text-sm space-y-1 text-gray-700">
                 <li>• Otrzymujesz domek na wyłączność, czyli całe miejsce tylko dla Ciebie!</li>
                 <li>
-                  • Rezerwujesz ostatni dostępny na naszej stronie domek w obiekcie {bookingSummaryState.hotelName}.
+                  • Domek w obiekcie {bookingSummaryState.hotelName}.
                 </li>
               </ul>
             </div>
