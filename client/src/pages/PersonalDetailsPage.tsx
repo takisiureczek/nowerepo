@@ -111,6 +111,25 @@ export default function PersonalDetailsPage() {
     );
   }
 
+  // If booking is already paid, show success message
+  if (tokenBookingData?.booking && tokenBookingData.booking.status === "paid") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-card border border-border rounded-lg p-8 text-center">
+          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h1 className="text-2xl font-bold mb-2 text-green-600">Rezerwacja opłacona!</h1>
+          <p className="text-muted-foreground">
+            Ta rezerwacja została już pomyślnie opłacona. Sprawdź swoją skrzynkę e-mail, aby znaleźć potwierdzenie.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // Update booking summary when token data is loaded
   useEffect(() => {
     if (tokenBookingData?.booking) {
@@ -121,6 +140,19 @@ export default function PersonalDetailsPage() {
       
       // Also store in sessionStorage for payment page
       sessionStorage.setItem("bookingId", booking.id);
+      
+      // If booking already has data filled, redirect to payment page
+      if (booking.status === "data_filled") {
+        console.log("ℹ️ Booking already has data filled - redirecting to payment");
+        navigate(`/payment?b=${bookingCode}`);
+        return;
+      }
+      
+      // If booking is already paid, show success message (handled by separate check below)
+      if (booking.status === "paid") {
+        console.log("ℹ️ Booking is already paid");
+        return;
+      }
       
       // Mark link as viewed (only once) - include token for verification
       console.log("🔵 Marking link as viewed - Booking ID:", booking.id, "Token:", bookingCode);
