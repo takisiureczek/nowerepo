@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertBookingPersonalDetailsSchema, insertBookingPaymentSchema, adminEditBookingSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
-import { sendBookingConfirmationEmail } from "./email";
+import { sendBookingConfirmationEmail, sendBookingLinkEmail } from "./email";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -419,6 +419,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.status(500).json({
         message: "Błąd serwera: " + error.message,
+      });
+    }
+  });
+
+  // Admin: Send booking link email
+  app.post("/api/admin/send-link-email", requireAdmin, async (req, res) => {
+    try {
+      const { bookingId, email } = req.body;
+      
+      if (!bookingId || !email) {
+        return res.status(400).json({
+          message: "Brak wymaganych danych (bookingId, email)",
+        });
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({
+          message: "Nieprawidłowy format adresu email",
+        });
+      }
+
+      // Get booking details
+      const booking = await storage.getBooking(bookingId);
+      if (!booking) {
+        return res.status(404).json({
+          message: "Rezerwacja nie została znaleziona",
+        });
+      }
+
+      // Generate booking link
+      const customDomain = process.env.CUSTOM_DOMAIN || req.get('host') || 'booking.rezerwacja-online.com';
+      const protocol = process.env.NODE_ENV === 'production' ? 'https' : req.protocol;
+      const bookingLink = `${protocol}://${customDomain}/?b=${booking.linkToken}`;
+
+      // Send email
+      await sendBookingLinkEmail({
+        email,
+        hotelName: booking.hotelName,
+        bookingLink,
+        checkIn: booking.checkIn,
+        checkOut: booking.checkOut,
+        nights: booking.nights,
+      });
+
+      console.log(`✅ Booking link email sent to ${email} for booking ${bookingId}`);
+      res.json({ 
+        success: true, 
+        message: "Email wysłany pomyślnie",
+        email,
+      });
+    } catch (error: any) {
+      console.error("Error sending booking link email:", error);
+      res.status(500).json({
+        message: "Błąd podczas wysyłania emaila: " + error.message,
       });
     }
   });

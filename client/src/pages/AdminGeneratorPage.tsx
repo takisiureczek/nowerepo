@@ -42,6 +42,7 @@ export default function AdminGeneratorPage() {
   const [copied, setCopied] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [emailInputs, setEmailInputs] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   // Check authentication status on mount
@@ -231,6 +232,32 @@ export default function AdminGeneratorPage() {
     },
   });
 
+  // Send email mutation
+  const sendEmailMutation = useMutation({
+    mutationFn: async ({ bookingId, email }: { bookingId: string; email: string }) => {
+      const response = await apiRequest("POST", "/api/admin/send-link-email", {
+        bookingId,
+        email,
+      });
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      toast({
+        title: "Email wysłany",
+        description: `Link został wysłany na adres ${variables.email}`,
+      });
+      // Clear email input after successful send
+      setEmailInputs(prev => ({ ...prev, [variables.bookingId]: "" }));
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Błąd wysyłania emaila",
+        description: error.message || "Nie udało się wysłać emaila",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onLoginSubmit = (data: LoginFormData) => {
     loginMutation.mutate(data);
   };
@@ -253,6 +280,35 @@ export default function AdminGeneratorPage() {
     if (confirm(`Czy na pewno chcesz usunąć link dla: ${hotelName}?`)) {
       deleteMutation.mutate(id);
     }
+  };
+
+  const handleEmailChange = (bookingId: string, email: string) => {
+    setEmailInputs(prev => ({ ...prev, [bookingId]: email }));
+  };
+
+  const sendEmail = (bookingId: string) => {
+    const email = emailInputs[bookingId]?.trim();
+    if (!email) {
+      toast({
+        title: "Brak emaila",
+        description: "Wprowadź adres email odbiorcy",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      toast({
+        title: "Nieprawidłowy email",
+        description: "Wprowadź poprawny adres email",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    sendEmailMutation.mutate({ bookingId, email });
   };
 
   // Show loading while checking auth
@@ -767,6 +823,25 @@ export default function AdminGeneratorPage() {
                                 data-testid={`button-copy-${booking.id}`}
                               >
                                 <Copy className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="flex gap-2 mt-3">
+                              <Input
+                                type="email"
+                                placeholder="email@przykład.pl"
+                                value={emailInputs[booking.id] || ""}
+                                onChange={(e) => handleEmailChange(booking.id, e.target.value)}
+                                className="text-sm"
+                                data-testid={`input-email-${booking.id}`}
+                              />
+                              <Button
+                                onClick={() => sendEmail(booking.id)}
+                                variant="default"
+                                disabled={sendEmailMutation.isPending}
+                                className="whitespace-nowrap"
+                                data-testid={`button-send-email-${booking.id}`}
+                              >
+                                Wyślij
                               </Button>
                             </div>
                           </div>

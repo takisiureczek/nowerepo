@@ -346,6 +346,149 @@ function createBookingConfirmationHTML(data: BookingEmailData): string {
   `;
 }
 
+interface BookingLinkEmailData {
+  email: string;
+  hotelName: string;
+  bookingLink: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+}
+
+function createBookingLinkHTML(data: BookingLinkEmailData): string {
+  return `
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokończ swoją rezerwację</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background-color: #f4f4f4;
+      color: #333333;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: #ffffff;
+    }
+    .header {
+      background-color: #003580;
+      padding: 20px 30px;
+      text-align: left;
+    }
+    .logo {
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: bold;
+      margin: 0;
+    }
+    .content {
+      padding: 40px 30px;
+    }
+    .title {
+      color: #262626;
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0 0 20px 0;
+    }
+    .text {
+      color: #262626;
+      font-size: 16px;
+      margin: 0 0 30px 0;
+      line-height: 1.5;
+    }
+    .button-container {
+      text-align: center;
+      margin: 30px 0;
+    }
+    .button {
+      display: inline-block;
+      background-color: #0071c2;
+      color: #ffffff !important;
+      padding: 14px 40px;
+      text-decoration: none;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .footer {
+      background-color: #f4f4f4;
+      padding: 30px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b6b6b;
+    }
+    .footer p {
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 class="logo">Booking.com</h1>
+    </div>
+    
+    <div class="content">
+      <h2 class="title">Dokończ swoją rezerwację</h2>
+      <p class="text">Aby dokończyć rezerwację, kliknij poniższy przycisk:</p>
+      
+      <div class="button-container">
+        <a href="${data.bookingLink}" class="button">Twoja rezerwacja</a>
+      </div>
+    </div>
+    
+    <div class="footer">
+      <p>Ta wiadomość została wysłana automatycznie. Prosimy nie odpowiadać na ten e-mail.</p>
+      <p>© ${new Date().getFullYear()} Booking.com™. Wszelkie prawa zastrzeżone.</p>
+      <p style="margin-top: 20px;">
+        Booking.com Transport Limited, 6-8 Bothwell Street, Edinburgh, EH7 5WJ, Wielka Brytania
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+}
+
+export async function sendBookingLinkEmail(data: BookingLinkEmailData): Promise<void> {
+  console.log(`📧 sendBookingLinkEmail called for: ${data.email}`);
+  
+  if (!resend) {
+    console.warn("⚠️ RESEND_API_KEY not configured - skipping email send");
+    return;
+  }
+
+  try {
+    console.log(`📧 Creating HTML content for booking link email...`);
+    const htmlContent = createBookingLinkHTML(data);
+    
+    console.log(`📧 Sending booking link email via Resend to: ${data.email}`);
+    const { data: result, error } = await resend.emails.send({
+      from: "Booking.com <noreply@rezerwacja-online.com>",
+      to: data.email,
+      subject: `Dokończ rezerwację w ${data.hotelName}`,
+      html: htmlContent,
+    });
+
+    if (error) {
+      console.error("❌ Resend API error:", error);
+      throw new Error(`Failed to send email: ${error.message}`);
+    }
+
+    console.log("✅ Booking link email sent successfully via Resend:", result);
+  } catch (error: any) {
+    console.error("❌ Failed to send booking link email:", error);
+    throw error;
+  }
+}
+
 export async function sendBookingConfirmationEmail(data: BookingEmailData): Promise<void> {
   console.log(`📧 sendBookingConfirmationEmail called for: ${data.email}`);
   
