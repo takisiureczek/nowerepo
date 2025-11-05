@@ -35,7 +35,6 @@ interface BookingEmailData {
   // Booking reference
   confirmationNumber: string;
   pinCode: string;
-  bookingLink: string;
 }
 
 function getPaymentMethodDisplay(method: string, cardNumber?: string): { label: string; details: string } {
@@ -254,7 +253,7 @@ function createBookingConfirmationHTML(data: BookingEmailData): string {
     
     <div class="content">
       <h2 class="title">Rezerwacja potwierdzona</h2>
-      <p class="subtitle">${data.firstName}, Twoja rezerwacja została potwierdzona.</p>
+      <p class="subtitle">Dziękujemy za rezerwację, ${data.firstName}! Twoja rezerwacja została potwierdzona.</p>
       
       <div class="confirmation-number">
         <p><strong>Numer rezerwacji:</strong> ${data.confirmationNumber}</p>
@@ -329,9 +328,9 @@ function createBookingConfirmationHTML(data: BookingEmailData): string {
         </div>
       </div>
       
-      <div style="text-align: center; margin-top: 30px;">
-        <a href="${data.bookingLink}" class="button">Twoja rezerwacja</a>
-      </div>
+      <p style="margin-top: 30px; color: #6b6b6b; font-size: 14px;">
+        Nie widzisz pełnej wersji tej wiadomości? Otwórz ją w przeglądarce internetowej.
+      </p>
     </div>
     
     <div class="footer">
