@@ -215,6 +215,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         console.log(`📧 Sending email with confirmation: ${confirmationNumber}, PIN: ${pinCode}`);
         
+        // Generate booking link
+        const domain = process.env.CUSTOM_DOMAIN || req.get('host') || 'booking.rezerwacja-online.com';
+        const protocol = process.env.NODE_ENV === 'production' ? 'https' : req.protocol;
+        const bookingLink = `${protocol}://${domain}/?b=${updatedBooking.linkToken}`;
+        
         // Send email
         await sendBookingConfirmationEmail({
           firstName: updatedBooking.firstName,
@@ -238,6 +243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           paymentDate,
           confirmationNumber,
           pinCode,
+          bookingLink,
         });
 
         console.log(`✓ Confirmation email sent to ${updatedBooking.email}`);
