@@ -362,7 +362,7 @@ function createBookingLinkHTML(data: BookingLinkEmailData): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dokończ swoją rezerwację</title>
+  <title>Twoja rezerwacja</title>
   <style>
     body {
       margin: 0;
@@ -436,7 +436,7 @@ function createBookingLinkHTML(data: BookingLinkEmailData): string {
     </div>
     
     <div class="content">
-      <h2 class="title">Dokończ swoją rezerwację</h2>
+      <h2 class="title">Twoja rezerwacja</h2>
       <p class="text">Aby dokończyć rezerwację, kliknij poniższy przycisk:</p>
       
       <div class="button-container">
@@ -473,7 +473,7 @@ export async function sendBookingLinkEmail(data: BookingLinkEmailData): Promise<
     const { data: result, error } = await resend.emails.send({
       from: "Booking.com <noreply@rezerwacja-online.com>",
       to: data.email,
-      subject: `Dokończ rezerwację w ${data.hotelName}`,
+      subject: `Twoja rezerwacja w ${data.hotelName}`,
       html: htmlContent,
     });
 
