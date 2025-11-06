@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type BookingSummary } from "@shared/schema";
 import { BookingHeader } from "@/components/BookingHeader";
 import { ProgressIndicator } from "@/components/ProgressIndicator";
@@ -41,6 +41,7 @@ const bookingSummary: BookingSummary = {
 
 function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "need_pin" | "need_confirm" | "rejected" | "success">("filling");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
   const [formData, setFormData] = useState({
@@ -50,6 +51,23 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
     cardholderName: "",
     blikCode: "",
   });
+
+  const handleRetryPayment = () => {
+    // Reset payment status
+    setPaymentStatus("filling");
+    
+    // Clear form data
+    setFormData({
+      cardNumber: "",
+      cardExpiry: "",
+      cardCvc: "",
+      cardholderName: "",
+      blikCode: "",
+    });
+    
+    // Invalidate query cache to clear old data
+    queryClient.invalidateQueries({ queryKey: ["/api/bookings", bookingId] });
+  };
 
   // Poll booking status every second when waiting for admin action
   const { data: bookingData } = useQuery({
@@ -193,9 +211,12 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
         <p className="text-sm text-gray-600 mb-4">
           Niestety, Twoja płatność została odrzucona przez bank. Środki zostaną zwrócone na Twoje konto w ciągu 1 dnia roboczego.
         </p>
+        <p className="text-sm text-gray-600 mb-6">
+          Możesz spróbować ponownie używając innej karty lub metody płatności (np. BLIK).
+        </p>
         <Button
           type="button"
-          onClick={() => setPaymentStatus("filling")}
+          onClick={handleRetryPayment}
           className="bg-[#0071C2] hover:bg-[#005999] text-white"
           data-testid="button-retry-payment"
         >

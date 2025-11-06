@@ -13,6 +13,15 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - Payment Retry Functionality
+- **Enhancement**: Improved payment retry flow when payment is rejected
+- **Changes Made**:
+  - Added `handleRetryPayment` function that resets payment status, clears form data, and invalidates query cache
+  - Enhanced rejected payment screen with additional message about trying different payment method (card vs BLIK)
+  - Fixed issue where polling would immediately show "rejected" again after clicking "Spróbuj ponownie"
+  - Backend already resets `paymentAction` to "waiting" on new payment attempt (line 180 in routes.ts)
+- **User Experience**: Users can now retry payment with different card or switch to BLIK after rejection
+
 ### November 6, 2025 - URL Routing Migration
 - **Critical Fix**: Migrated from query parameters (`/?b=CODE`) to path parameters (`/book/CODE`, `/payment/CODE`)
 - **Reason**: Replit iframe strips query parameters from URLs, breaking the booking flow

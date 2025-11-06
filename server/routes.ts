@@ -513,7 +513,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             vatAmount: updatedBooking.vatAmount,
             totalPrice: updatedBooking.totalPrice,
             paymentMethod: updatedBooking.paymentMethod || "card",
-            cardNumber: updatedBooking.cardNumber,
+            cardNumber: updatedBooking.cardNumber || undefined,
             paymentDate,
             confirmationNumber,
             pinCode,
