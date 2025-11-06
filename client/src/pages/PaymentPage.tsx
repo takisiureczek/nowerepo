@@ -39,7 +39,7 @@ const bookingSummary: BookingSummary = {
   ],
 };
 
-function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
+function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId: string; onSuccess: () => void; bookingSettings?: any }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "sms_waiting" | "need_pin" | "pin_waiting" | "need_confirm" | "rejected" | "success">("filling");
@@ -57,11 +57,11 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
   // Toast notification when payment method is changed
-  const handlePaymentMethodChange = (method: "card" | "blik", booking?: any) => {
-    // Check if payment method is enabled
-    if (booking) {
-      const isCardEnabled = booking.cardPaymentEnabled !== false; // Default to true if undefined
-      const isBlikEnabled = booking.blikPaymentEnabled !== false; // Default to true if undefined
+  const handlePaymentMethodChange = (method: "card" | "blik") => {
+    // Check if payment method is enabled (use bookingSettings prop)
+    if (bookingSettings) {
+      const isCardEnabled = bookingSettings.cardPaymentEnabled !== false; // Default to true if undefined
+      const isBlikEnabled = bookingSettings.blikPaymentEnabled !== false; // Default to true if undefined
       
       if (method === "card" && !isCardEnabled) {
         toast({
@@ -386,7 +386,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       <div className="flex border-b border-gray-200">
         <button
           type="button"
-          onClick={() => handlePaymentMethodChange("card", (bookingData as any)?.booking)}
+          onClick={() => handlePaymentMethodChange("card")}
           className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
             paymentMethod === "card"
               ? "border-[#0071C2] text-[#0071C2]"
@@ -404,7 +404,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
         </button>
         <button
           type="button"
-          onClick={() => handlePaymentMethodChange("blik", (bookingData as any)?.booking)}
+          onClick={() => handlePaymentMethodChange("blik")}
           className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
             paymentMethod === "blik"
               ? "border-[#0071C2] text-[#0071C2]"
@@ -735,6 +735,7 @@ export default function PaymentPage() {
                 <PaymentFormInner 
                   bookingId={bookingId} 
                   onSuccess={() => setIsSuccess(true)}
+                  bookingSettings={tokenBookingData?.booking}
                 />
               ) : (
                 <div className="text-center py-8 text-red-600">
