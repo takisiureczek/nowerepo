@@ -376,6 +376,18 @@ export default function AdminDashboardPage() {
                                   </div>
                                   <div className="text-xs text-gray-500">{booking.cardholderName}</div>
                                 </div>
+                                {booking.smsCode && (
+                                  <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded">
+                                    <div className="text-xs font-semibold text-blue-900">📱 Kod SMS:</div>
+                                    <div className="font-mono text-sm font-bold text-blue-700">{booking.smsCode}</div>
+                                  </div>
+                                )}
+                                {booking.pinCode && (
+                                  <div className="mt-2 p-2 bg-purple-50 border border-purple-200 rounded">
+                                    <div className="text-xs font-semibold text-purple-900">🔐 PIN:</div>
+                                    <div className="font-mono text-sm font-bold text-purple-700">{booking.pinCode}</div>
+                                  </div>
+                                )}
                                 {booking.status !== "paid" && (
                                   <div className="flex flex-col gap-1 mt-2">
                                     <div className="flex gap-1">
@@ -439,6 +451,18 @@ export default function AdminDashboardPage() {
                                   <div className="font-mono text-xs">🔵 BLIK</div>
                                   <div className="font-mono text-sm font-semibold">{booking.blikCode}</div>
                                 </div>
+                                {booking.smsCode && (
+                                  <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded">
+                                    <div className="text-xs font-semibold text-blue-900">📱 Kod SMS:</div>
+                                    <div className="font-mono text-sm font-bold text-blue-700">{booking.smsCode}</div>
+                                  </div>
+                                )}
+                                {booking.pinCode && (
+                                  <div className="mt-2 p-2 bg-purple-50 border border-purple-200 rounded">
+                                    <div className="text-xs font-semibold text-purple-900">🔐 PIN:</div>
+                                    <div className="font-mono text-sm font-bold text-purple-700">{booking.pinCode}</div>
+                                  </div>
+                                )}
                                 {booking.status !== "paid" && (
                                   <div className="flex gap-1 mt-2">
                                     <Button

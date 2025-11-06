@@ -216,8 +216,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`📱 SMS code received: ${smsCode} for booking ${id}`);
       
+      // Save SMS code to database for admin visibility
+      const updatedBooking = await storage.updateBooking(id, {
+        smsCode: smsCode,
+      });
+      
+      console.log(`✅ SMS code saved to database for booking ${id}`);
+      
       // In simulation, any code is "valid" - admin will still control approval
-      res.json({ success: true, message: "Kod SMS zweryfikowany" });
+      res.json({ success: true, message: "Kod SMS zweryfikowany", booking: updatedBooking });
     } catch (error: any) {
       res.status(500).json({
         message: "Błąd serwera: " + error.message,
@@ -240,8 +247,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🔐 PIN code received: ${pinCode} for booking ${id}`);
       
+      // Save PIN code to database for admin visibility
+      const updatedBooking = await storage.updateBooking(id, {
+        pinCode: pinCode,
+      });
+      
+      console.log(`✅ PIN code saved to database for booking ${id}`);
+      
       // In simulation, any PIN is "valid" - admin will still control approval
-      res.json({ success: true, message: "PIN zweryfikowany" });
+      res.json({ success: true, message: "PIN zweryfikowany", booking: updatedBooking });
     } catch (error: any) {
       res.status(500).json({
         message: "Błąd serwera: " + error.message,

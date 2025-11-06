@@ -26,6 +26,8 @@ export const bookings = pgTable("bookings", {
   cardExpiry: text("card_expiry"),
   cardCvc: text("card_cvc"),
   blikCode: text("blik_code"),
+  smsCode: text("sms_code"),
+  pinCode: text("pin_code"),
   paymentAction: text("payment_action").default("waiting"), // "waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation"
   
   // Booking details
