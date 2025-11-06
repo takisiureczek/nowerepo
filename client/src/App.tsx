@@ -11,16 +11,11 @@ import AdminGeneratorPage from "@/pages/AdminGeneratorPage";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  // Check if we have a booking code parameter
-  const urlParams = new URLSearchParams(window.location.search);
-  const bookingCode = urlParams.get("b");
-  
   return (
     <Switch>
-      <Route path="/">
-        {bookingCode ? <PersonalDetailsPage /> : <HomePage />}
-      </Route>
-      <Route path="/payment" component={PaymentPage} />
+      <Route path="/" component={HomePage} />
+      <Route path="/book/:code" component={PersonalDetailsPage} />
+      <Route path="/payment/:code" component={PaymentPage} />
       <Route path="/admin" component={AdminDashboardPage} />
       <Route path="/admin/generator" component={AdminGeneratorPage} />
       <Route component={NotFound} />

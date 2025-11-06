@@ -369,11 +369,11 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       <div className="pt-6">
         <Button
           type="submit"
-          disabled={isProcessing}
+          disabled={paymentStatus === "processing"}
           className="w-full h-[52px] bg-[#0071C2] hover:bg-[#00509E] text-white font-semibold text-base flex items-center justify-center gap-2 rounded-lg"
           data-testid="button-complete-booking"
         >
-          {isProcessing ? (
+          {paymentStatus === "processing" ? (
             <>
               <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
               Przetwarzanie...
