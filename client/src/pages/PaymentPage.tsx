@@ -179,10 +179,8 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
     return (
       <div className="flex items-center justify-center py-20">
         <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="bg-black rounded-lg px-4 py-2 flex items-center justify-center">
-              <img src={blikLogo} alt="BLIK" className="h-8 object-contain" />
-            </div>
+          <div className="mb-4">
+            <img src={blikLogo} alt="BLIK" className="h-10 object-contain" />
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-3">
             Potwierdź płatność
