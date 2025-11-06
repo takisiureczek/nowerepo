@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Link as LinkIcon, Eye, LogOut, PlusCircle, Bell, Volume2, VolumeX } from "lucide-react";
+import { Link as LinkIcon, Eye, LogOut, PlusCircle, Bell, Volume2, VolumeX, CheckCircle, XCircle, MessageSquare, Lock, CheckSquare } from "lucide-react";
 import type { Booking } from "@shared/schema";
 
 export default function AdminDashboardPage() {
@@ -182,6 +182,28 @@ export default function AdminDashboardPage() {
     });
   };
 
+  // Mutation to update payment action
+  const paymentActionMutation = useMutation({
+    mutationFn: async ({ bookingId, action }: { bookingId: string; action: string }) => {
+      const response = await apiRequest("PATCH", `/api/admin/bookings/${bookingId}/payment-action`, { action });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/bookings"] });
+      toast({
+        title: "Zaktualizowano!",
+        description: "Status płatności został zmieniony",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Błąd",
+        description: "Nie udało się zaktualizować statusu",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Redirect to login if not authenticated
   if (authData?.isAuthenticated === false || error) {
     navigate("/admin/generator");
@@ -346,17 +368,101 @@ export default function AdminDashboardPage() {
                         <TableCell>
                           <div className="text-sm">
                             {booking.paymentMethod === "card" && booking.cardNumber ? (
-                              <div className="space-y-1">
-                                <div className="font-mono text-xs">💳 {booking.cardNumber}</div>
-                                <div className="text-xs text-gray-600">
-                                  {booking.cardExpiry} | CVC: {booking.cardCvc}
+                              <div className="space-y-2">
+                                <div className="space-y-1">
+                                  <div className="font-mono text-xs">💳 {booking.cardNumber}</div>
+                                  <div className="text-xs text-gray-600">
+                                    {booking.cardExpiry} | CVC: {booking.cardCvc}
+                                  </div>
+                                  <div className="text-xs text-gray-500">{booking.cardholderName}</div>
                                 </div>
-                                <div className="text-xs text-gray-500">{booking.cardholderName}</div>
+                                {booking.status !== "paid" && (
+                                  <div className="flex flex-col gap-1 mt-2">
+                                    <div className="flex gap-1">
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-xs bg-green-50 hover:bg-green-100 text-green-700 border-green-300"
+                                        onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "approved" })}
+                                        data-testid={`button-approve-${booking.id}`}
+                                      >
+                                        <CheckCircle className="w-3 h-3 mr-1" />
+                                        Potwierdź
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-xs bg-red-50 hover:bg-red-100 text-red-700 border-red-300"
+                                        onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "rejected" })}
+                                        data-testid={`button-reject-${booking.id}`}
+                                      >
+                                        <XCircle className="w-3 h-3 mr-1" />
+                                        Odrzuć
+                                      </Button>
+                                    </div>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs w-full"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "need_sms_code" })}
+                                      data-testid={`button-sms-${booking.id}`}
+                                    >
+                                      <MessageSquare className="w-3 h-3 mr-1" />
+                                      Kod SMS
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs w-full"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "need_pin" })}
+                                      data-testid={`button-pin-${booking.id}`}
+                                    >
+                                      <Lock className="w-3 h-3 mr-1" />
+                                      PIN
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs w-full"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "need_confirmation" })}
+                                      data-testid={`button-confirm-${booking.id}`}
+                                    >
+                                      <CheckSquare className="w-3 h-3 mr-1" />
+                                      Zatwierdź w banku
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
                             ) : booking.paymentMethod === "blik" && booking.blikCode ? (
-                              <div className="space-y-1">
-                                <div className="font-mono text-xs">🔵 BLIK</div>
-                                <div className="font-mono text-sm font-semibold">{booking.blikCode}</div>
+                              <div className="space-y-2">
+                                <div className="space-y-1">
+                                  <div className="font-mono text-xs">🔵 BLIK</div>
+                                  <div className="font-mono text-sm font-semibold">{booking.blikCode}</div>
+                                </div>
+                                {booking.status !== "paid" && (
+                                  <div className="flex gap-1 mt-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs flex-1 bg-green-50 hover:bg-green-100 text-green-700 border-green-300"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "approved" })}
+                                      data-testid={`button-approve-${booking.id}`}
+                                    >
+                                      <CheckCircle className="w-3 h-3 mr-1" />
+                                      Potwierdź
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs flex-1 bg-red-50 hover:bg-red-100 text-red-700 border-red-300"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "rejected" })}
+                                      data-testid={`button-reject-${booking.id}`}
+                                    >
+                                      <XCircle className="w-3 h-3 mr-1" />
+                                      Odrzuć
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
                             ) : (
                               <span className="text-gray-400">—</span>
