@@ -13,6 +13,18 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - UI/UX Refinements & Admin Notification Fixes
+- **Subtle Validation Messages**: Disabled payment methods now show red "Wypełnij to pole" text (like form validation) instead of prominent banner
+- **Admin Dashboard Label**: Changed "Dane wypełnione" → "Płatność" for clearer status indication
+- **Admin Notification Fix**: Fixed payment method selection monitoring using deep copy of bookings state
+  - Admin now receives instant toast notification when client selects payment method
+  - Notification shows "💳 Płatność kartą" or "🔵 Płatność BLIK" with client name
+  - Fixed reference comparison issue that prevented detection of paymentMethod changes
+- **Storage Layer Fix**: `server/storage.ts` now correctly saves `cardPaymentEnabled` and `blikPaymentEnabled` to database
+  - Previously these fields were received by backend but not passed to database insert operation
+  - Uses ternary operator to handle undefined values: `bookingData.cardPaymentEnabled !== undefined ? bookingData.cardPaymentEnabled : true`
+- **Clean UX**: Disabled payment methods appear in tabs but show validation-style error when selected
+
 ### November 6, 2025 - Booking.com 1:1 Verification Modals
 - **Feature**: All verification screens (SMS, PIN, confirmation) redesigned to match Booking.com pixel-perfect
 - **Changes Made**:

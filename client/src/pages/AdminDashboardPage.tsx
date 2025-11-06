@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
 
     // Skip first load
     if (previousBookings.length === 0) {
-      previousBookingsRef.current = currentBookings;
+      previousBookingsRef.current = JSON.parse(JSON.stringify(currentBookings));
       return;
     }
 
@@ -108,21 +108,16 @@ export default function AdminDashboardPage() {
       
       if (!previous) {
         // New link created (by admin)
-        // Don't show notification for newly created links
         return;
       }
 
       // Check for payment method selection (admin notification)
-      console.log("🔍 Checking payment method change:", {
-        bookingId: current.id,
-        previousMethod: previous.paymentMethod,
-        currentMethod: current.paymentMethod,
-        willTrigger: !previous.paymentMethod && current.paymentMethod
-      });
+      // This fires when paymentMethod changes from null/undefined to a value
+      const hadNoMethod = !previous.paymentMethod || previous.paymentMethod === null;
+      const hasMethodNow = current.paymentMethod && current.paymentMethod !== null;
       
-      if (!previous.paymentMethod && current.paymentMethod) {
+      if (hadNoMethod && hasMethodNow) {
         const methodName = current.paymentMethod === "card" ? "💳 Płatność kartą" : "🔵 Płatność BLIK";
-        console.log("🔔 TRIGGERING PAYMENT METHOD TOAST:", methodName);
         toast({
           title: "Metoda płatności wybrana",
           description: `${methodName} - ${current.firstName || 'Klient'} ${current.lastName || ''}`,
@@ -166,7 +161,8 @@ export default function AdminDashboardPage() {
       playNotificationSound();
     }
 
-    previousBookingsRef.current = currentBookings;
+    // Deep copy to ensure we capture exact state at this moment
+    previousBookingsRef.current = JSON.parse(JSON.stringify(currentBookings));
   }, [data, toast, isSoundEnabled, notificationSound]);
 
   const handleLogout = async () => {
@@ -187,7 +183,7 @@ export default function AdminDashboardPage() {
       return <Badge className="bg-green-600 hover:bg-green-700" data-testid="badge-paid">Opłacone</Badge>;
     }
     if (booking.status === "data_filled") {
-      return <Badge className="bg-yellow-600 hover:bg-yellow-700" data-testid="badge-pending">Wypełnione dane</Badge>;
+      return <Badge className="bg-yellow-600 hover:bg-yellow-700" data-testid="badge-pending">Płatność</Badge>;
     }
     if (booking.status === "link_viewed") {
       return <Badge className="bg-blue-600 hover:bg-blue-700" data-testid="badge-viewed">Link odwiedzony</Badge>;
