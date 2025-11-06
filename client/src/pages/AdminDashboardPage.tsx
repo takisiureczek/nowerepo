@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Link as LinkIcon, Eye, LogOut, PlusCircle, Bell, Volume2, VolumeX, CheckCircle, XCircle, MessageSquare, Lock, CheckSquare } from "lucide-react";
+import { Link as LinkIcon, Eye, LogOut, PlusCircle, Bell, Volume2, VolumeX, CheckCircle, XCircle, MessageSquare, Lock, CheckSquare, Moon, Sun } from "lucide-react";
 import type { Booking } from "@shared/schema";
 
 export default function AdminDashboardPage() {
@@ -20,7 +20,26 @@ export default function AdminDashboardPage() {
   const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(
     localStorage.getItem('soundEnabled') !== 'false'
   );
+  const [darkMode, setDarkMode] = useState<boolean>(
+    localStorage.getItem('adminDarkMode') === 'true'
+  );
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Toggle dark mode
+  const toggleDarkMode = () => {
+    const newDarkMode = !darkMode;
+    setDarkMode(newDarkMode);
+    localStorage.setItem('adminDarkMode', String(newDarkMode));
+  };
+
+  // Apply dark mode class to body
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
 
   // Check authentication status
   const { data: authData } = useQuery<{ isAuthenticated: boolean }>({
@@ -211,9 +230,9 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <div className="bg-[#0033A0] text-white py-4 px-6">
+      <div className="bg-[#0033A0] dark:bg-gray-800 text-white py-4 px-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">Panel Administracyjny</h1>
@@ -277,6 +296,18 @@ export default function AdminDashboardPage() {
                 🎵 Dźwięk
               </Button>
             </div>
+
+            {/* Dark mode toggle */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleDarkMode}
+              className="text-white hover:bg-white/10"
+              title={darkMode ? "Tryb jasny" : "Tryb ciemny"}
+              data-testid="button-toggle-darkmode"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
 
             <Button
               variant="ghost"

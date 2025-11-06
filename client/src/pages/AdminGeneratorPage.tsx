@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Check, Upload, X, Trash2, Eye, LogOut, PlusCircle } from "lucide-react";
+import { Copy, Check, Upload, X, Trash2, Eye, LogOut, PlusCircle, Moon, Sun } from "lucide-react";
 import type { Booking } from "@shared/schema";
 
 const loginSchema = z.object({
@@ -43,7 +43,26 @@ export default function AdminGeneratorPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [emailInputs, setEmailInputs] = useState<Record<string, string>>({});
+  const [darkMode, setDarkMode] = useState<boolean>(
+    localStorage.getItem('adminDarkMode') === 'true'
+  );
   const { toast } = useToast();
+
+  // Toggle dark mode
+  const toggleDarkMode = () => {
+    const newDarkMode = !darkMode;
+    setDarkMode(newDarkMode);
+    localStorage.setItem('adminDarkMode', String(newDarkMode));
+  };
+
+  // Apply dark mode class
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
 
   // Check authentication status on mount
   useEffect(() => {
@@ -374,9 +393,9 @@ export default function AdminGeneratorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <div className="bg-[#0033A0] text-white py-4 px-6">
+      <div className="bg-[#0033A0] dark:bg-gray-800 text-white py-4 px-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">Panel Administracyjny</h1>
@@ -403,16 +422,28 @@ export default function AdminGeneratorPage() {
               </Button>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
-            className="text-white hover:bg-white/10"
-            data-testid="button-logout"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Wyloguj
-          </Button>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleDarkMode}
+              className="text-white hover:bg-white/10"
+              title={darkMode ? "Tryb jasny" : "Tryb ciemny"}
+              data-testid="button-toggle-darkmode"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="text-white hover:bg-white/10"
+              data-testid="button-logout"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Wyloguj
+            </Button>
+          </div>
         </div>
       </div>
 
