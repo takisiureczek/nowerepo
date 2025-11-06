@@ -29,18 +29,23 @@ This project is a full-stack web application replicating the Booking.com payment
   - Generous padding and spacing for clean look
 - **User Experience**: Matches Booking.com's 3D Secure / payment verification flow exactly
 
-### November 6, 2025 - Payment Method Toggles (Admin Control)
+### November 6, 2025 - Payment Method Toggles (Admin Control) - FINAL
 - **Feature**: Admin can now enable/disable payment methods (card/BLIK) per booking link
 - **Implementation**:
   - Added `cardPaymentEnabled` and `blikPaymentEnabled` boolean fields to database (default: true)
   - New "Dostępne metody płatności" section in link generator with Switch toggles
-  - Real-time validation: when user tries to select disabled method → destructive toast
-  - Toast message: "Metoda płatności chwilowo niedostępna z powodów technicznych"
-  - Disabled methods cannot be selected (button click blocked)
+  - When client clicks disabled method → tab switches, shows red warning banner instead of form
+  - Red message: "Płatność [kartą/BLIK] jest chwilowo niedostępna z powodów technicznych"
+  - Submit button disabled when disabled method selected (prevents payment)
+  - **NO toasts for client** - only red warning banner
+  - **Admin gets toast notification** when client selects payment method: "Metoda płatności wybrana 💳/🔵"
 - **Technical Details**:
-  - bookingSettings passed as prop to PaymentFormInner (fixes critical bug where validation was skipped)
+  - bookingSettings passed as prop to PaymentFormInner (validation works during form filling)
+  - Conditional JSX rendering: red banner vs normal form inputs
+  - Admin monitoring: triggers toast when paymentMethod changes from null to value
   - Backward compatibility: undefined fields default to true (old links work normally)
   - Database schema updated with `npm run db:push --force`
+- **UX Flow**: Client sees both tabs → clicks disabled method → sees red banner + disabled button
 - **Use Case**: Admin can disable specific payment methods for testing or technical maintenance
 
 ### November 6, 2025 - UX Improvements: Toast Notifications, Email Alerts, Dark Mode & Bug Fixes
