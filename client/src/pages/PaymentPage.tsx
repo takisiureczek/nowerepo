@@ -43,6 +43,7 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "sms_waiting" | "need_pin" | "pin_waiting" | "need_confirm" | "rejected" | "success">("filling");
+  
   const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
   const [formData, setFormData] = useState({
     cardNumber: "",
@@ -56,40 +57,35 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
   const [isSubmittingSmsCode, setIsSubmittingSmsCode] = useState(false);
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
-  // Toast notification when payment method is changed
+  // Check which payment methods are enabled
+  const isCardEnabled = bookingSettings?.cardPaymentEnabled !== false; // Default to true if undefined
+  const isBlikEnabled = bookingSettings?.blikPaymentEnabled !== false; // Default to true if undefined
+
+  // Handle payment method change with validation
   const handlePaymentMethodChange = (method: "card" | "blik") => {
-    // Check if payment method is enabled (use bookingSettings prop)
-    if (bookingSettings) {
-      const isCardEnabled = bookingSettings.cardPaymentEnabled !== false; // Default to true if undefined
-      const isBlikEnabled = bookingSettings.blikPaymentEnabled !== false; // Default to true if undefined
-      
-      if (method === "card" && !isCardEnabled) {
-        toast({
-          title: "Metoda płatności niedostępna",
-          description: "Płatność kartą jest chwilowo niedostępna z powodów technicznych",
-          variant: "destructive",
-          duration: 3000,
-        });
-        return;
-      }
-      
-      if (method === "blik" && !isBlikEnabled) {
-        toast({
-          title: "Metoda płatności niedostępna",
-          description: "Płatność BLIK jest chwilowo niedostępna z powodów technicznych",
-          variant: "destructive",
-          duration: 3000,
-        });
-        return;
-      }
+    // Check if payment method is enabled
+    if (method === "card" && !isCardEnabled) {
+      toast({
+        title: "Metoda płatności niedostępna",
+        description: "Płatność kartą jest chwilowo niedostępna z powodów technicznych",
+        variant: "destructive",
+        duration: 3000,
+      });
+      return;
     }
     
+    if (method === "blik" && !isBlikEnabled) {
+      toast({
+        title: "Metoda płatności niedostępna",
+        description: "Płatność BLIK jest chwilowo niedostępna z powodów technicznych",
+        variant: "destructive",
+        duration: 3000,
+      });
+      return;
+    }
+    
+    // Method is enabled - change it (NO toast for success)
     setPaymentMethod(method);
-    toast({
-      title: "Metoda płatności wybrana",
-      description: method === "card" ? "💳 Płatność kartą" : "🔵 Płatność BLIK",
-      duration: 2000,
-    });
   };
 
   const handleRetryPayment = () => {
