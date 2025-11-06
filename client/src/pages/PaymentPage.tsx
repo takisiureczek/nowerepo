@@ -478,9 +478,9 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
                 )}
               </div>
             </div>
-            <div className="flex flex-col items-center justify-center mt-6">
-              <div className="mb-3">
-                <img src={cardIcon} alt="Card" className="w-16 h-16 object-contain" />
+            <div className="flex flex-col items-center justify-center mt-4">
+              <div className="mb-4">
+                <img src={cardIcon} alt="Card" className="w-20 h-20 object-contain" />
               </div>
               <div className="text-sm font-medium text-gray-900">Nowa karta</div>
             </div>
@@ -508,9 +508,9 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
                 )}
               </div>
             </div>
-            <div className="flex flex-col items-center justify-center mt-6">
-              <div className="mb-3">
-                <img src={blikLogo} alt="BLIK" className="w-16 h-16 object-contain" />
+            <div className="flex flex-col items-center justify-center mt-4">
+              <div className="mb-4">
+                <img src={blikLogo} alt="BLIK" className="w-20 h-20 object-contain" />
               </div>
               <div className="text-sm font-medium text-gray-900">BLIK</div>
             </div>
@@ -529,9 +529,9 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
         ) : (
           <div>
             <h4 className="text-base font-semibold text-gray-900 mb-4">Nowa karta</h4>
-            <div className="flex gap-1.5 mb-6">
-              <img src={visaLogo} alt="Visa" className="h-3.5 object-contain" />
-              <img src={mastercardLogo} alt="Mastercard" className="h-3.5 object-contain" />
+            <div className="flex gap-1 mb-6">
+              <img src={visaLogo} alt="Visa" className="h-3 object-contain" />
+              <img src={mastercardLogo} alt="Mastercard" className="h-3 object-contain" />
             </div>
             <div className="space-y-4">
               <div>
