@@ -487,6 +487,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Update payment action (for real-time control)
+  app.patch("/api/admin/bookings/:id/payment-action", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { action } = req.body;
+
+      // Validate action
+      const validActions = ["waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation"];
+      if (!validActions.includes(action)) {
+        return res.status(400).json({
+          message: "Nieprawidłowa akcja płatności",
+        });
+      }
+
+      // Check if booking exists
+      const existingBooking = await storage.getBooking(id);
+      if (!existingBooking) {
+        return res.status(404).json({
+          message: "Rezerwacja nie została znaleziona",
+        });
+      }
+
+      // Update payment action
+      const updatedBooking = await storage.updateBooking(id, {
+        paymentAction: action,
+        // If approved, also mark as paid
+        ...(action === "approved" ? { status: "paid" } : {}),
+      });
+
+      console.log(`✅ Payment action updated to "${action}" for booking ${id}`);
+      res.json({ booking: updatedBooking });
+    } catch (error: any) {
+      res.status(500).json({
+        message: "Błąd serwera: " + error.message,
+      });
+    }
+  });
+
   // Admin: Delete booking
   app.delete("/api/admin/bookings/:id", requireAdmin, async (req, res) => {
     try {
