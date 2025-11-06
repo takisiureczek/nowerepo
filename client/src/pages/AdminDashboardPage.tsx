@@ -112,6 +112,17 @@ export default function AdminDashboardPage() {
         return;
       }
 
+      // Check for payment method selection (admin notification)
+      if (!previous.paymentMethod && current.paymentMethod) {
+        const methodName = current.paymentMethod === "card" ? "💳 Płatność kartą" : "🔵 Płatność BLIK";
+        toast({
+          title: "Metoda płatności wybrana",
+          description: `${methodName} - ${current.firstName || 'Klient'} ${current.lastName || ''}`,
+          duration: 4000,
+        });
+        shouldPlaySound = true;
+      }
+
       // Check for status transitions
       if (previous.status !== current.status) {
         if (current.status === "link_viewed") {
