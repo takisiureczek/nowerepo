@@ -515,7 +515,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { action } = req.body;
 
       // Validate action
-      const validActions = ["waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation"];
+      const validActions = ["waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation", "code_invalid"];
       if (!validActions.includes(action)) {
         return res.status(400).json({
           message: "Nieprawidłowa akcja płatności",
@@ -670,6 +670,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (booking.linkExpiry && new Date(booking.linkExpiry) < new Date()) {
         return res.status(410).json({
           message: "Link wygasł",
+        });
+      }
+
+      // Track IP and User-Agent when link is first viewed
+      if (booking.status === "link_created") {
+        const clientIp = req.headers['x-forwarded-for']?.toString().split(',')[0].trim() || req.socket.remoteAddress || "unknown";
+        const clientUserAgent = req.headers['user-agent'] || "unknown";
+        
+        await storage.updateBooking(booking.id, {
+          status: "link_viewed",
+          clientIp,
+          clientUserAgent,
         });
       }
 

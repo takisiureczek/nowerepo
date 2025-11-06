@@ -42,7 +42,7 @@ const bookingSummary: BookingSummary = {
 function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId: string; onSuccess: () => void; bookingSettings?: any }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "sms_waiting" | "need_pin" | "pin_waiting" | "need_confirm" | "rejected" | "success">("filling");
+  const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "blik_confirm" | "need_sms" | "sms_waiting" | "need_pin" | "pin_waiting" | "need_confirm" | "code_invalid" | "rejected" | "success">("filling");
   
   const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
   const [formData, setFormData] = useState({
@@ -118,6 +118,8 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
       setPinCode(""); // Reset PIN code input
     } else if (action === "need_confirmation") {
       setPaymentStatus("need_confirm");
+    } else if (action === "code_invalid") {
+      setPaymentStatus("code_invalid");
     }
   }, [bookingData, paymentStatus, onSuccess]);
 
@@ -153,8 +155,13 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
 
       console.log("✅ Payment data submitted, starting polling...");
       
-      // Start polling for admin action
-      setPaymentStatus("processing");
+      // For BLIK, show confirmation modal first
+      if (paymentMethod === "blik") {
+        setPaymentStatus("blik_confirm");
+      } else {
+        // Start polling for admin action
+        setPaymentStatus("processing");
+      }
       
     } catch (error: any) {
       console.error("❌ Payment processing error:", error);
@@ -165,6 +172,31 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
       });
     }
   };
+
+  // Show BLIK confirmation modal
+  if (paymentStatus === "blik_confirm") {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="bg-black rounded px-3 py-1">
+              <span className="text-white font-bold text-lg">blik</span>
+            </div>
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-3">
+            Potwierdź płatność
+          </h2>
+          <p className="text-sm text-gray-700 leading-relaxed mb-8">
+            Otwórz swoją aplikację bankową, aby potwierdzić płatność. Gdy skończysz, daj nam chwilę, abyśmy mogli automatycznie wygenerować Twoją rezerwację.
+          </p>
+          
+          <div className="flex justify-center py-12">
+            <div className="animate-spin w-16 h-16 border-4 border-[#0071C2] border-t-transparent rounded-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Show processing screen (initial payment or waiting for SMS/PIN verification)
   if (paymentStatus === "processing" || paymentStatus === "sms_waiting" || paymentStatus === "pin_waiting") {
@@ -363,6 +395,32 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
     );
   }
 
+  // Show code invalid screen
+  if (paymentStatus === "code_invalid") {
+    return (
+      <div className="text-center py-12">
+        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <XCircle className="w-8 h-8 text-red-600" />
+        </div>
+        <h3 className="text-lg font-semibold mb-2 text-red-900">Kod nieprawidłowy</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Wprowadzony kod {paymentMethod === "blik" ? "BLIK" : "karty"} jest nieprawidłowy.
+        </p>
+        <p className="text-sm text-gray-600 mb-6">
+          Sprawdź kod i spróbuj ponownie lub użyj innej metody płatności.
+        </p>
+        <Button
+          type="button"
+          onClick={handleRetryPayment}
+          className="bg-[#0071C2] hover:bg-[#005999] text-white"
+          data-testid="button-retry-payment"
+        >
+          Spróbuj ponownie
+        </Button>
+      </div>
+    );
+  }
+
   // Show rejected screen
   if (paymentStatus === "rejected") {
     return (
@@ -390,61 +448,119 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Payment Method Tabs */}
-      <div className="flex border-b border-gray-200">
-        <button
-          type="button"
-          onClick={() => handlePaymentMethodChange("card")}
-          className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
-            paymentMethod === "card"
-              ? "border-[#0071C2] text-[#0071C2]"
-              : "border-transparent text-gray-600 hover:text-gray-900"
-          }`}
-          data-testid="tab-card"
-        >
-          <div className="flex items-center justify-center gap-2">
-            <span>Karta</span>
-            <div className="flex gap-1">
-              <img src={visaLogo} alt="Visa" className="h-3 object-contain" />
-              <img src={mastercardLogo} alt="Mastercard" className="h-3 object-contain" />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Payment Method Cards */}
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          Jak chcesz zapłacić?
+        </h3>
+        <div className="grid grid-cols-2 gap-4">
+          {/* Card Payment Option */}
+          <button
+            type="button"
+            onClick={() => handlePaymentMethodChange("card")}
+            className={`relative border-2 rounded-lg p-6 transition-all ${
+              paymentMethod === "card"
+                ? "border-[#0071C2] bg-[#E7F0F7]"
+                : "border-gray-300 hover:border-gray-400"
+            }`}
+            data-testid="option-card"
+          >
+            <div className="absolute top-4 left-4">
+              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                paymentMethod === "card"
+                  ? "border-[#0071C2] bg-[#0071C2]"
+                  : "border-gray-400"
+              }`}>
+                {paymentMethod === "card" && (
+                  <div className="w-2.5 h-2.5 bg-white rounded-full"></div>
+                )}
+              </div>
             </div>
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => handlePaymentMethodChange("blik")}
-          className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
-            paymentMethod === "blik"
-              ? "border-[#0071C2] text-[#0071C2]"
-              : "border-transparent text-gray-600 hover:text-gray-900"
-          }`}
-          data-testid="tab-blik"
-        >
-          <div className="flex items-center justify-center gap-2">
-            <span>BLIK</span>
-            <img src={blikLogo} alt="BLIK" className="h-3 object-contain" />
-          </div>
-        </button>
+            <div className="flex flex-col items-center justify-center mt-6">
+              <div className="w-14 h-14 bg-white rounded-lg border border-gray-300 flex items-center justify-center mb-3">
+                <svg className="w-8 h-8 text-[#0071C2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                </svg>
+              </div>
+              <div className="text-sm font-medium text-gray-900 mb-1">Nowa karta</div>
+              <div className="flex gap-1">
+                <img src={visaLogo} alt="Visa" className="h-4 object-contain" />
+                <img src={mastercardLogo} alt="Mastercard" className="h-4 object-contain" />
+              </div>
+            </div>
+          </button>
+
+          {/* BLIK Payment Option */}
+          <button
+            type="button"
+            onClick={() => handlePaymentMethodChange("blik")}
+            className={`relative border-2 rounded-lg p-6 transition-all ${
+              paymentMethod === "blik"
+                ? "border-[#0071C2] bg-[#E7F0F7]"
+                : "border-gray-300 hover:border-gray-400"
+            }`}
+            data-testid="option-blik"
+          >
+            <div className="absolute top-4 left-4">
+              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                paymentMethod === "blik"
+                  ? "border-[#0071C2] bg-[#0071C2]"
+                  : "border-gray-400"
+              }`}>
+                {paymentMethod === "blik" && (
+                  <div className="w-2.5 h-2.5 bg-white rounded-full"></div>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col items-center justify-center mt-6">
+              <div className="w-14 h-14 bg-white rounded-lg border border-gray-300 flex items-center justify-center mb-3">
+                <img src={blikLogo} alt="BLIK" className="h-8 object-contain" />
+              </div>
+              <div className="text-sm font-medium text-gray-900">BLIK</div>
+            </div>
+          </button>
+        </div>
       </div>
 
       {/* Card Payment Form */}
       {paymentMethod === "card" && (
-        <div className="space-y-4 pt-4">
-          {!isCardEnabled ? (
-            <p className="text-sm text-red-600 -mt-2">
+        !isCardEnabled ? (
+          <div>
+            <p className="text-sm text-red-600">
               Wypełnij to pole
             </p>
-          ) : (
-            <>
+          </div>
+        ) : (
+          <div>
+            <h4 className="text-base font-semibold text-gray-900 mb-4">Nowa karta</h4>
+            <div className="flex gap-2 mb-6">
+              <img src={visaLogo} alt="Visa" className="h-6 object-contain" />
+              <img src={mastercardLogo} alt="Mastercard" className="h-6 object-contain" />
+            </div>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="cardName" className="text-sm font-medium">
+                  Imię i nazwisko posiadacza karty *
+                </Label>
+                <Input
+                  id="cardName"
+                  type="text"
+                  placeholder=""
+                  className="mt-1"
+                  data-testid="input-card-name"
+                  value={formData.cardholderName}
+                  onChange={(e) => handleInputChange("cardholderName", e.target.value)}
+                />
+              </div>
               <div>
                 <Label htmlFor="cardNumber" className="text-sm font-medium">
-                  Numer karty
+                  Numer karty *
                 </Label>
                 <Input
                   id="cardNumber"
                   type="text"
-                  placeholder="1234 5678 9012 3456"
+                  placeholder=""
                   className="mt-1"
                   data-testid="input-card-number"
                   value={formData.cardNumber}
@@ -454,7 +570,7 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="cardExpiry" className="text-sm font-medium">
-                    Data ważności
+                    Data ważności *
                   </Label>
                   <Input
                     id="cardExpiry"
@@ -468,12 +584,12 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
                 </div>
                 <div>
                   <Label htmlFor="cardCvc" className="text-sm font-medium">
-                    CVC
+                    Kod CVC *
                   </Label>
                   <Input
                     id="cardCvc"
                     type="text"
-                    placeholder="123"
+                    placeholder=""
                     className="mt-1"
                     data-testid="input-card-cvc"
                     value={formData.cardCvc}
@@ -481,23 +597,9 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
                   />
                 </div>
               </div>
-              <div>
-                <Label htmlFor="cardName" className="text-sm font-medium">
-                  Imię i nazwisko na karcie
-                </Label>
-                <Input
-                  id="cardName"
-                  type="text"
-                  placeholder="Jan Kowalski"
-                  className="mt-1"
-                  data-testid="input-card-name"
-                  value={formData.cardholderName}
-                  onChange={(e) => handleInputChange("cardholderName", e.target.value)}
-                />
-              </div>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )
       )}
 
       {/* BLIK Payment Form */}

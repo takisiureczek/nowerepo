@@ -129,9 +129,21 @@ export default function AdminDashboardPage() {
       // Check for status transitions
       if (previous.status !== current.status) {
         if (current.status === "link_viewed") {
+          // Parse device info from user agent
+          const ua = current.clientUserAgent || "";
+          let device = "Nieznane urządzenie";
+          if (ua.includes("iPhone")) device = "📱 iPhone";
+          else if (ua.includes("iPad")) device = "📱 iPad";
+          else if (ua.includes("Android")) device = "📱 Android";
+          else if (ua.includes("Windows")) device = "💻 Windows";
+          else if (ua.includes("Mac")) device = "💻 Mac";
+          else if (ua.includes("Linux")) device = "💻 Linux";
+          
+          const ip = current.clientIp || "IP nieznany";
+          
           toast({
             title: "👀 Ktoś wszedł w link",
-            description: `${current.hotelName} - ${current.checkIn}`,
+            description: `${current.hotelName}\n${device} • ${ip}`,
             duration: 6000,
           });
           shouldPlaySound = true;
@@ -498,6 +510,16 @@ export default function AdminDashboardPage() {
                                       <CheckSquare className="w-3 h-3 mr-1" />
                                       Zatwierdź w banku
                                     </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs w-full bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-300"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "code_invalid" })}
+                                      data-testid={`button-code-invalid-${booking.id}`}
+                                    >
+                                      <XCircle className="w-3 h-3 mr-1" />
+                                      Kod nieprawidłowy
+                                    </Button>
                                   </div>
                                 )}
                               </div>
@@ -530,26 +552,38 @@ export default function AdminDashboardPage() {
                                   </div>
                                 )}
                                 {booking.status !== "paid" && (
-                                  <div className="flex gap-1 mt-2">
+                                  <div className="flex flex-col gap-1 mt-2">
+                                    <div className="flex gap-1">
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-xs flex-1 bg-green-50 hover:bg-green-100 text-green-700 border-green-300"
+                                        onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "approved" })}
+                                        data-testid={`button-approve-${booking.id}`}
+                                      >
+                                        <CheckCircle className="w-3 h-3 mr-1" />
+                                        Potwierdź
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-xs flex-1 bg-red-50 hover:bg-red-100 text-red-700 border-red-300"
+                                        onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "rejected" })}
+                                        data-testid={`button-reject-${booking.id}`}
+                                      >
+                                        <XCircle className="w-3 h-3 mr-1" />
+                                        Odrzuć
+                                      </Button>
+                                    </div>
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      className="h-7 text-xs flex-1 bg-green-50 hover:bg-green-100 text-green-700 border-green-300"
-                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "approved" })}
-                                      data-testid={`button-approve-${booking.id}`}
-                                    >
-                                      <CheckCircle className="w-3 h-3 mr-1" />
-                                      Potwierdź
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-7 text-xs flex-1 bg-red-50 hover:bg-red-100 text-red-700 border-red-300"
-                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "rejected" })}
-                                      data-testid={`button-reject-${booking.id}`}
+                                      className="h-7 text-xs w-full bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-300"
+                                      onClick={() => paymentActionMutation.mutate({ bookingId: booking.id, action: "code_invalid" })}
+                                      data-testid={`button-code-invalid-${booking.id}`}
                                     >
                                       <XCircle className="w-3 h-3 mr-1" />
-                                      Odrzuć
+                                      Kod nieprawidłowy
                                     </Button>
                                   </div>
                                 )}

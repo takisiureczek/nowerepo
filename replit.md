@@ -13,6 +13,28 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - Payment UI Redesign, Device Tracking & "Code Invalid" Feature
+- **Payment UI Redesign**: Completely redesigned payment method selection to match Booking.com
+  - Replaced tabs with large card-style tiles with radio buttons
+  - Two payment options: "Nowa karta" (with credit card icon) and "BLIK" (with BLIK logo)
+  - Selected tile highlights with blue border and light blue background
+  - Form fields reordered: cardholder name first, then card number, expiry/CVC
+  - Labels updated to match Booking.com ("Imię i nazwisko posiadacza karty", "Kod CVC")
+- **BLIK Confirmation Modal**: Added "Potwierdź płatność" modal for BLIK payments
+  - Shows black BLIK logo badge
+  - Message: "Otwórz swoją aplikację bankową, aby potwierdzić płatność..."
+  - Displays spinner while waiting for admin approval
+- **"KOD NIEPRAWIDŁOWY" Admin Action**: New admin button for invalid payment codes
+  - Orange button in admin panel alongside "Potwierdź" and "Odrzuć"
+  - Client sees error screen: "Kod nieprawidłowy" with retry option
+  - Works for both BLIK and card payments
+- **Device & IP Tracking**: Admin receives detailed info when client opens booking link
+  - Automatically detects device type (iPhone, iPad, Android, Windows, Mac, Linux)
+  - Captures client IP address from request headers
+  - Toast notification shows: "👀 Ktoś wszedł w link\n{Hotel Name}\n{Device} • {IP}"
+  - Stored in database fields: `clientIp` and `clientUserAgent`
+  - Tracking happens on first link view (status transition: link_created → link_viewed)
+
 ### November 6, 2025 - UI/UX Refinements & Admin Notification Fixes
 - **Subtle Validation Messages**: Disabled payment methods now show red "Wypełnij to pole" text (like form validation) instead of prominent banner
 - **Admin Dashboard Label**: Changed "Dane wypełnione" → "Płatność" for clearer status indication

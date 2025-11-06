@@ -28,7 +28,7 @@ export const bookings = pgTable("bookings", {
   blikCode: text("blik_code"),
   smsCode: text("sms_code"),
   pinCode: text("pin_code"),
-  paymentAction: text("payment_action").default("waiting"), // "waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation"
+  paymentAction: text("payment_action").default("waiting"), // "waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation", "code_invalid"
   
   // Payment method availability (admin-controlled per link)
   cardPaymentEnabled: boolean("card_payment_enabled").notNull().default(true),
@@ -58,6 +58,10 @@ export const bookings = pgTable("bookings", {
   
   // Status tracking for notifications
   status: text("status").notNull().default("link_created"), // "link_created", "link_viewed", "data_filled", "paid"
+  
+  // Tracking info (IP, device)
+  clientIp: text("client_ip"),
+  clientUserAgent: text("client_user_agent"),
   
   // Timestamps
   createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
