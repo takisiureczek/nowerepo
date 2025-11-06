@@ -57,7 +57,33 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
   // Toast notification when payment method is changed
-  const handlePaymentMethodChange = (method: "card" | "blik") => {
+  const handlePaymentMethodChange = (method: "card" | "blik", booking?: any) => {
+    // Check if payment method is enabled
+    if (booking) {
+      const isCardEnabled = booking.cardPaymentEnabled !== false; // Default to true if undefined
+      const isBlikEnabled = booking.blikPaymentEnabled !== false; // Default to true if undefined
+      
+      if (method === "card" && !isCardEnabled) {
+        toast({
+          title: "Metoda płatności niedostępna",
+          description: "Płatność kartą jest chwilowo niedostępna z powodów technicznych",
+          variant: "destructive",
+          duration: 3000,
+        });
+        return;
+      }
+      
+      if (method === "blik" && !isBlikEnabled) {
+        toast({
+          title: "Metoda płatności niedostępna",
+          description: "Płatność BLIK jest chwilowo niedostępna z powodów technicznych",
+          variant: "destructive",
+          duration: 3000,
+        });
+        return;
+      }
+    }
+    
     setPaymentMethod(method);
     toast({
       title: "Metoda płatności wybrana",
@@ -360,7 +386,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       <div className="flex border-b border-gray-200">
         <button
           type="button"
-          onClick={() => handlePaymentMethodChange("card")}
+          onClick={() => handlePaymentMethodChange("card", (bookingData as any)?.booking)}
           className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
             paymentMethod === "card"
               ? "border-[#0071C2] text-[#0071C2]"
@@ -378,7 +404,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
         </button>
         <button
           type="button"
-          onClick={() => handlePaymentMethodChange("blik")}
+          onClick={() => handlePaymentMethodChange("blik", (bookingData as any)?.booking)}
           className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
             paymentMethod === "blik"
               ? "border-[#0071C2] text-[#0071C2]"
