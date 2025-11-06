@@ -13,6 +13,22 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - Booking.com 1:1 Verification Modals
+- **Feature**: All verification screens (SMS, PIN, confirmation) redesigned to match Booking.com pixel-perfect
+- **Changes Made**:
+  - Processing screen: White modal with "Ostatni krok – finalizacja płatności" title
+  - SMS verification: Clean modal with input field and "Potwierdź" button
+  - PIN verification: Clean modal with password input and "Potwierdź" button
+  - Confirmation screen: Modal with spinner and "Oczekiwanie na potwierdzenie..." message
+- **Design Details**:
+  - White rounded modal (shadow-lg) with max-width 28rem (448px)
+  - Bold dark title (text-xl, font-bold, text-gray-900)
+  - Gray descriptive text (text-sm, text-gray-700, leading-relaxed)
+  - Blue spinner (16×16, border-4, #0071C2)
+  - Large input fields (h-12) with blue submit buttons
+  - Generous padding and spacing for clean look
+- **User Experience**: Matches Booking.com's 3D Secure / payment verification flow exactly
+
 ### November 6, 2025 - Payment Method Toggles (Admin Control)
 - **Feature**: Admin can now enable/disable payment methods (card/BLIK) per booking link
 - **Implementation**:
