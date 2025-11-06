@@ -194,14 +194,21 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
   // Show processing screen (initial payment or waiting for SMS/PIN verification)
   if (paymentStatus === "processing" || paymentStatus === "sms_waiting" || paymentStatus === "pin_waiting") {
     return (
-      <div className="text-center py-12">
-        <div className="animate-spin w-12 h-12 border-4 border-[#0071C2] border-t-transparent rounded-full mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">Przetwarzanie płatności...</h3>
-        <p className="text-sm text-gray-600">
-          {paymentStatus === "sms_waiting" && "Kod SMS wysłany. Czekaj na weryfikację..."}
-          {paymentStatus === "pin_waiting" && "PIN wysłany. Czekaj na weryfikację..."}
-          {paymentStatus === "processing" && "Proszę czekać, weryfikujemy Twoją płatność."}
-        </p>
+      <div className="flex items-center justify-center py-20">
+        <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">
+            Ostatni krok – finalizacja płatności
+          </h2>
+          <p className="text-sm text-gray-700 leading-relaxed mb-8">
+            {paymentStatus === "sms_waiting" && "Kod SMS został wysłany. Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+            {paymentStatus === "pin_waiting" && "Kod PIN został wysłany. Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+            {paymentStatus === "processing" && "Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+          </p>
+          
+          <div className="flex justify-center py-12">
+            <div className="animate-spin w-16 h-16 border-4 border-[#0071C2] border-t-transparent rounded-full" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -238,37 +245,44 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
     };
 
     return (
-      <form onSubmit={handleSmsSubmit} className="text-center py-12">
-        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <MessageSquare className="w-8 h-8 text-blue-600" />
-        </div>
-        <h3 className="text-lg font-semibold mb-2">Podaj kod z SMS</h3>
-        <p className="text-sm text-gray-600 mb-6">
-          Na Twój numer telefonu został wysłany kod weryfikacyjny. Wprowadź go poniżej.
-        </p>
-        
-        <div className="max-w-xs mx-auto mb-6">
-          <Input
-            type="text"
-            placeholder="Kod SMS (np. 123456)"
-            value={smsCode}
-            onChange={(e) => setSmsCode(e.target.value)}
-            className="text-center text-lg tracking-wider"
-            maxLength={8}
-            data-testid="input-sms-code"
-            autoFocus
-          />
-        </div>
+      <div className="flex items-center justify-center py-20">
+        <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">
+            Weryfikacja płatności – kod SMS
+          </h2>
+          <p className="text-sm text-gray-700 leading-relaxed mb-6">
+            Na Twój numer telefonu został wysłany kod weryfikacyjny. Wprowadź go poniżej, aby potwierdzić swoją płatność.
+          </p>
+          
+          <form onSubmit={handleSmsSubmit} className="space-y-6">
+            <div>
+              <Label htmlFor="sms-code" className="text-sm font-medium text-gray-900 mb-2 block">
+                Kod SMS
+              </Label>
+              <Input
+                id="sms-code"
+                type="text"
+                placeholder="Wprowadź kod z SMS"
+                value={smsCode}
+                onChange={(e) => setSmsCode(e.target.value)}
+                className="text-base h-12 border-gray-300"
+                maxLength={8}
+                data-testid="input-sms-code"
+                autoFocus
+              />
+            </div>
 
-        <Button
-          type="submit"
-          disabled={isSubmittingSmsCode || !smsCode}
-          className="bg-[#0071C2] hover:bg-[#005999] text-white"
-          data-testid="button-submit-sms"
-        >
-          {isSubmittingSmsCode ? "Weryfikacja..." : "Potwierdź kod"}
-        </Button>
-      </form>
+            <Button
+              type="submit"
+              disabled={isSubmittingSmsCode || !smsCode}
+              className="w-full bg-[#0071C2] hover:bg-[#005999] text-white h-12 text-base font-semibold"
+              data-testid="button-submit-sms"
+            >
+              {isSubmittingSmsCode ? "Weryfikacja..." : "Potwierdź"}
+            </Button>
+          </form>
+        </div>
+      </div>
     );
   }
 
@@ -304,52 +318,67 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
     };
 
     return (
-      <form onSubmit={handlePinSubmit} className="text-center py-12">
-        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Lock className="w-8 h-8 text-blue-600" />
-        </div>
-        <h3 className="text-lg font-semibold mb-2">Podaj PIN</h3>
-        <p className="text-sm text-gray-600 mb-6">
-          Aby potwierdzić płatność, wprowadź swój PIN poniżej.
-        </p>
-        
-        <div className="max-w-xs mx-auto mb-6">
-          <Input
-            type="password"
-            placeholder="PIN (np. 1234)"
-            value={pinCode}
-            onChange={(e) => setPinCode(e.target.value)}
-            className="text-center text-lg tracking-wider"
-            maxLength={6}
-            data-testid="input-pin-code"
-            autoFocus
-          />
-        </div>
+      <div className="flex items-center justify-center py-20">
+        <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">
+            Weryfikacja płatności – PIN
+          </h2>
+          <p className="text-sm text-gray-700 leading-relaxed mb-6">
+            Aby potwierdzić płatność, wprowadź swój PIN poniżej. Ten krok zabezpiecza Twoją transakcję.
+          </p>
+          
+          <form onSubmit={handlePinSubmit} className="space-y-6">
+            <div>
+              <Label htmlFor="pin-code" className="text-sm font-medium text-gray-900 mb-2 block">
+                PIN
+              </Label>
+              <Input
+                id="pin-code"
+                type="password"
+                placeholder="Wprowadź PIN"
+                value={pinCode}
+                onChange={(e) => setPinCode(e.target.value)}
+                className="text-base h-12 border-gray-300"
+                maxLength={6}
+                data-testid="input-pin-code"
+                autoFocus
+              />
+            </div>
 
-        <Button
-          type="submit"
-          disabled={isSubmittingPin || !pinCode}
-          className="bg-[#0071C2] hover:bg-[#005999] text-white"
-          data-testid="button-submit-pin"
-        >
-          {isSubmittingPin ? "Weryfikacja..." : "Potwierdź PIN"}
-        </Button>
-      </form>
+            <Button
+              type="submit"
+              disabled={isSubmittingPin || !pinCode}
+              className="w-full bg-[#0071C2] hover:bg-[#005999] text-white h-12 text-base font-semibold"
+              data-testid="button-submit-pin"
+            >
+              {isSubmittingPin ? "Weryfikacja..." : "Potwierdź"}
+            </Button>
+          </form>
+        </div>
+      </div>
     );
   }
 
   // Show confirmation screen
   if (paymentStatus === "need_confirm") {
     return (
-      <div className="text-center py-12">
-        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Check className="w-8 h-8 text-blue-600" />
+      <div className="flex items-center justify-center py-20">
+        <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">
+            Ostatni krok – potwierdzenie płatności
+          </h2>
+          <p className="text-sm text-gray-700 leading-relaxed mb-8">
+            Zaloguj się do aplikacji bankowej i zatwierdź tę transakcję, aby potwierdzić swoją rezerwację.
+          </p>
+          
+          <div className="flex justify-center py-12">
+            <div className="animate-spin w-16 h-16 border-4 border-[#0071C2] border-t-transparent rounded-full" />
+          </div>
+          
+          <p className="text-center text-sm text-gray-600 animate-pulse">
+            Oczekiwanie na potwierdzenie...
+          </p>
         </div>
-        <h3 className="text-lg font-semibold mb-2">Zatwierdź transakcję</h3>
-        <p className="text-sm text-gray-600 mb-4">
-          Zaloguj się do aplikacji bankowej i zatwierdź transakcję.
-        </p>
-        <div className="animate-pulse text-sm text-gray-500">Oczekiwanie na potwierdzenie...</div>
       </div>
     );
   }
