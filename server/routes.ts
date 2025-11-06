@@ -486,6 +486,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...(action === "approved" ? { status: "paid" } : {}),
       });
 
+      // Send confirmation email if payment is approved
+      if (action === "approved" && updatedBooking) {
+        try {
+          console.log(`📧 Preparing to send confirmation email to ${updatedBooking.email}`);
+          
+          // Generate confirmation number and PIN
+          const confirmationNumber = `${Math.floor(10000 + Math.random() * 90000)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+          const pinCode = `S${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+          
+          // Format payment date
+          const paymentDate = new Date().toLocaleDateString('pl-PL', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          });
+
+          // Format phone number
+          const fullPhone = `${updatedBooking.phoneCountryCode} ${updatedBooking.phoneNumber}`;
+
+          console.log(`📧 Sending email with confirmation: ${confirmationNumber}, PIN: ${pinCode}`);
+          
+          // Send email
+          await sendBookingConfirmationEmail({
+            firstName: updatedBooking.firstName,
+            lastName: updatedBooking.lastName,
+            email: updatedBooking.email,
+            phone: fullPhone,
+            hotelName: updatedBooking.hotelName,
+            hotelAddress: updatedBooking.hotelAddress || "Brak adresu",
+            checkIn: updatedBooking.checkIn,
+            checkOut: updatedBooking.checkOut,
+            checkInTime: updatedBooking.checkInTime || "15:00",
+            checkOutTime: updatedBooking.checkOutTime || "11:00",
+            nights: updatedBooking.nights,
+            rooms: updatedBooking.rooms || 1,
+            guests: updatedBooking.guests,
+            basePrice: updatedBooking.basePrice,
+            vatAmount: updatedBooking.vatAmount,
+            totalPrice: updatedBooking.totalPrice,
+            paymentMethod: updatedBooking.paymentMethod || "card",
+            cardNumber: updatedBooking.cardNumber,
+            paymentDate,
+            confirmationNumber,
+            pinCode,
+          });
+
+          console.log(`✓ Confirmation email sent to ${updatedBooking.email}`);
+        } catch (emailError: any) {
+          console.error("Failed to send confirmation email:", emailError);
+        }
+      }
+
       console.log(`✅ Payment action updated to "${action}" for booking ${id}`);
       res.json({ booking: updatedBooking });
     } catch (error: any) {
