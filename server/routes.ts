@@ -5,12 +5,6 @@ import { insertBookingPersonalDetailsSchema, insertBookingPaymentSchema, adminEd
 import { z } from "zod";
 import crypto from "crypto";
 import { sendBookingConfirmationEmail, sendBookingLinkEmail } from "./email";
-import Stripe from "stripe";
-
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
-}
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 // Admin authentication middleware
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -134,7 +128,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/bookings/:id/payment", async (req, res) => {
     try {
       const { id } = req.params;
-      const { paymentIntentId } = req.body;
       
       // Validate payment details
       const paymentDetails = insertBookingPaymentSchema.parse(req.body);
@@ -151,35 +144,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (existingBooking.status !== "data_filled") {
         return res.status(409).json({
           message: "Nieprawidłowy status rezerwacji. Dane osobowe muszą być najpierw wypełnione.",
-        });
-      }
-
-      // CRITICAL: Verify payment was actually successful in Stripe
-      if (!paymentIntentId) {
-        console.error("❌ No paymentIntentId provided");
-        return res.status(400).json({
-          message: "Brak identyfikatora płatności",
-        });
-      }
-
-      try {
-        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-        
-        console.log(`🔍 Stripe PaymentIntent status: ${paymentIntent.status}`);
-        
-        if (paymentIntent.status !== "succeeded") {
-          console.error(`❌ Payment not successful. Status: ${paymentIntent.status}`);
-          return res.status(400).json({
-            message: "Płatność nie została zatwierdzona",
-            paymentStatus: paymentIntent.status,
-          });
-        }
-        
-        console.log(`✅ Payment verified successfully in Stripe`);
-      } catch (stripeError: any) {
-        console.error("❌ Failed to verify payment in Stripe:", stripeError);
-        return res.status(500).json({
-          message: "Nie udało się zweryfikować płatności",
         });
       }
 
@@ -576,56 +540,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       res.status(500).json({
         message: "Błąd serwera: " + error.message,
-      });
-    }
-  });
-
-  // Stripe payment intent endpoint
-  app.post("/api/create-payment-intent", async (req, res) => {
-    try {
-      const { amount, bookingId } = req.body;
-
-      if (!amount || amount <= 0) {
-        return res.status(400).json({
-          message: "Nieprawidłowa kwota płatności",
-        });
-      }
-
-      if (!bookingId) {
-        return res.status(400).json({
-          message: "Brak identyfikatora rezerwacji",
-        });
-      }
-
-      // Verify booking exists
-      const booking = await storage.getBooking(bookingId);
-      if (!booking) {
-        return res.status(404).json({
-          message: "Rezerwacja nie została znaleziona",
-        });
-      }
-
-      // Create PaymentIntent with Stripe
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert PLN to grosze (cents)
-        currency: "pln",
-        automatic_payment_methods: {
-          enabled: true,
-        },
-        metadata: {
-          bookingId: bookingId,
-          hotelName: booking.hotelName || "Hotel",
-        },
-      });
-
-      res.json({ 
-        clientSecret: paymentIntent.client_secret,
-        paymentIntentId: paymentIntent.id,
-      });
-    } catch (error: any) {
-      console.error("Stripe payment intent error:", error);
-      res.status(500).json({
-        message: "Błąd podczas tworzenia płatności: " + error.message,
       });
     }
   });
