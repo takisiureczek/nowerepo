@@ -124,6 +124,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get booking by ID (for polling)
+  app.get("/api/bookings/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const booking = await storage.getBooking(id);
+      if (!booking) {
+        return res.status(404).json({
+          message: "Rezerwacja nie została znaleziona",
+        });
+      }
+
+      res.json({ booking });
+    } catch (error: any) {
+      res.status(500).json({
+        message: "Błąd serwera: " + error.message,
+      });
+    }
+  });
+
   // Update booking with payment details (Step 2)
   app.patch("/api/bookings/:id/payment", async (req, res) => {
     try {

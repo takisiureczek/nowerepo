@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Lock, Check } from "lucide-react";
+import { Lock, Check, MessageSquare, XCircle } from "lucide-react";
 import hotelImage from "@assets/stock_images/modern_hotel_room_in_0a135252.jpg";
 import visaLogo from "@assets/visa-logo.png";
 import mastercardLogo from "@assets/mastercard-logo.png";
@@ -41,7 +41,7 @@ const bookingSummary: BookingSummary = {
 
 function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
   const { toast } = useToast();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "need_pin" | "need_confirm" | "rejected" | "success">("filling");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
   const [formData, setFormData] = useState({
     cardNumber: "",
@@ -51,13 +51,39 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
     blikCode: "",
   });
 
+  // Poll booking status every second when processing
+  const { data: bookingData } = useQuery({
+    queryKey: ["/api/bookings", bookingId],
+    enabled: paymentStatus === "processing",
+    refetchInterval: 1000, // Poll every 1 second
+  });
+
+  // Update payment status based on backend paymentAction
+  useEffect(() => {
+    if (!bookingData || paymentStatus !== "processing") return;
+
+    const action = (bookingData as any).booking?.paymentAction;
+    
+    if (action === "approved") {
+      setPaymentStatus("success");
+      onSuccess();
+    } else if (action === "rejected") {
+      setPaymentStatus("rejected");
+    } else if (action === "need_sms_code") {
+      setPaymentStatus("need_sms");
+    } else if (action === "need_pin") {
+      setPaymentStatus("need_pin");
+    } else if (action === "need_confirmation") {
+      setPaymentStatus("need_confirm");
+    }
+  }, [bookingData, paymentStatus, onSuccess]);
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsProcessing(true);
 
     try {
       const paymentData: any = {
@@ -82,18 +108,11 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
         throw new Error(result.message || "Nie udało się przetworzyć płatności");
       }
 
-      console.log("✅ Booking updated successfully");
+      console.log("✅ Payment data submitted, starting polling...");
       
-      onSuccess();
+      // Start polling for admin action
+      setPaymentStatus("processing");
       
-      toast({
-        title: "Rezerwacja zakończona!",
-        description: "Twoja rezerwacja została pomyślnie zapisana. Potwierdzenie zostało wysłane na e-mail.",
-      });
-
-      setTimeout(() => {
-        sessionStorage.removeItem("bookingId");
-      }, 3000);
     } catch (error: any) {
       console.error("❌ Payment processing error:", error);
       toast({
@@ -101,9 +120,90 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
         description: error.message || "Wystąpił błąd podczas przetwarzania płatności. Spróbuj ponownie.",
         variant: "destructive",
       });
-      setIsProcessing(false);
     }
   };
+
+  // Show processing screen
+  if (paymentStatus === "processing") {
+    return (
+      <div className="text-center py-12">
+        <div className="animate-spin w-12 h-12 border-4 border-[#0071C2] border-t-transparent rounded-full mx-auto mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Przetwarzanie płatności...</h3>
+        <p className="text-sm text-gray-600">Proszę czekać, weryfikujemy Twoją płatność.</p>
+      </div>
+    );
+  }
+
+  // Show SMS code verification screen
+  if (paymentStatus === "need_sms") {
+    return (
+      <div className="text-center py-12">
+        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <MessageSquare className="w-8 h-8 text-blue-600" />
+        </div>
+        <h3 className="text-lg font-semibold mb-2">Podaj kod z SMS</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Na Twój numer telefonu został wysłany kod weryfikacyjny. Wprowadź go w aplikacji bankowej.
+        </p>
+        <div className="animate-pulse text-sm text-gray-500">Oczekiwanie na potwierdzenie...</div>
+      </div>
+    );
+  }
+
+  // Show PIN verification screen
+  if (paymentStatus === "need_pin") {
+    return (
+      <div className="text-center py-12">
+        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Lock className="w-8 h-8 text-blue-600" />
+        </div>
+        <h3 className="text-lg font-semibold mb-2">Podaj PIN</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Aby potwierdzić płatność, wprowadź swój PIN w aplikacji bankowej lub czytnik kart.
+        </p>
+        <div className="animate-pulse text-sm text-gray-500">Oczekiwanie na potwierdzenie...</div>
+      </div>
+    );
+  }
+
+  // Show confirmation screen
+  if (paymentStatus === "need_confirm") {
+    return (
+      <div className="text-center py-12">
+        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-8 h-8 text-blue-600" />
+        </div>
+        <h3 className="text-lg font-semibold mb-2">Zatwierdź transakcję</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Zaloguj się do aplikacji bankowej i zatwierdź transakcję.
+        </p>
+        <div className="animate-pulse text-sm text-gray-500">Oczekiwanie na potwierdzenie...</div>
+      </div>
+    );
+  }
+
+  // Show rejected screen
+  if (paymentStatus === "rejected") {
+    return (
+      <div className="text-center py-12">
+        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <XCircle className="w-8 h-8 text-red-600" />
+        </div>
+        <h3 className="text-lg font-semibold mb-2 text-red-900">Płatność odrzucona</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Niestety, Twoja płatność została odrzucona przez bank. Środki zostaną zwrócone na Twoje konto w ciągu 1 dnia roboczego.
+        </p>
+        <Button
+          type="button"
+          onClick={() => setPaymentStatus("filling")}
+          className="bg-[#0071C2] hover:bg-[#005999] text-white"
+          data-testid="button-retry-payment"
+        >
+          Spróbuj ponownie
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
