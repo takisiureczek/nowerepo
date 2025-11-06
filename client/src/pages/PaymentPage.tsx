@@ -51,16 +51,16 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
     blikCode: "",
   });
 
-  // Poll booking status every second when processing
+  // Poll booking status every second when waiting for admin action
   const { data: bookingData } = useQuery({
     queryKey: ["/api/bookings", bookingId],
-    enabled: paymentStatus === "processing",
+    enabled: paymentStatus !== "filling" && paymentStatus !== "success",
     refetchInterval: 1000, // Poll every 1 second
   });
 
   // Update payment status based on backend paymentAction
   useEffect(() => {
-    if (!bookingData || paymentStatus !== "processing") return;
+    if (!bookingData || paymentStatus === "filling" || paymentStatus === "success") return;
 
     const action = (bookingData as any).booking?.paymentAction;
     
