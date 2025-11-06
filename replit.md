@@ -13,6 +13,24 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - UX Improvements: Toast Notifications, Email Alerts, Dark Mode & Bug Fixes
+- **Toast Notifications**: Payment method selection now shows instant toast notification
+  - Displays "💳 Płatność kartą" or "🔵 Płatność BLIK" in bottom-right corner
+  - 2-second duration, clean visual feedback for user actions
+- **Payment Rejection Email**: Automated email sent when admin rejects payment
+  - Beautiful HTML template matching Booking.com branding
+  - Includes booking details and retry link
+  - Sent via Resend API when admin clicks "Odrzuć" button
+- **SMS/PIN Glitch Fix**: Removed guards that sometimes prevented form display
+  - SMS and PIN input forms now always show when requested
+  - Input fields auto-reset when form appears
+  - Resolves issue where buttons would sometimes not trigger form
+- **Dark Mode for Admin Panels**: Added theme toggle to both admin pages
+  - Moon/Sun icon toggle button in header
+  - LocalStorage persistence across page refreshes
+  - Synchronized between Dashboard and Generator
+  - Tailwind dark: variants for clean dark theme styling
+
 ### November 6, 2025 - Deleted Links Now Completely Dead
 - **Enhancement**: Links deleted by admin are now completely non-functional
 - **Changes Made**:
