@@ -29,8 +29,11 @@ This project is a full-stack web application replicating the Booking.com payment
   - Generous padding and spacing for clean look
 - **User Experience**: Matches Booking.com's 3D Secure / payment verification flow exactly
 
-### November 6, 2025 - Payment Method Toggles (Admin Control) - FINAL
+### November 6, 2025 - Payment Method Toggles (Admin Control) - WORKING ✅
 - **Feature**: Admin can now enable/disable payment methods (card/BLIK) per booking link
+- **Critical Fix**: Backend now correctly saves `cardPaymentEnabled` and `blikPaymentEnabled` to database
+  - Previous bug: Backend received these fields from frontend but didn't save them to DB
+  - Fixed in `/api/admin/generate-link` endpoint - now includes both fields in `storage.createBooking()`
 - **Implementation**:
   - Added `cardPaymentEnabled` and `blikPaymentEnabled` boolean fields to database (default: true)
   - New "Dostępne metody płatności" section in link generator with Switch toggles
