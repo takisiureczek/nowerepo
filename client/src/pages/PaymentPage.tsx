@@ -56,6 +56,16 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   const [isSubmittingSmsCode, setIsSubmittingSmsCode] = useState(false);
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
+  // Toast notification when payment method is changed
+  const handlePaymentMethodChange = (method: "card" | "blik") => {
+    setPaymentMethod(method);
+    toast({
+      title: "Metoda płatności wybrana",
+      description: method === "card" ? "💳 Płatność kartą" : "🔵 Płatność BLIK",
+      duration: 2000,
+    });
+  };
+
   const handleRetryPayment = () => {
     // Reset payment status (no backend call - wait for user to submit new data)
     setPaymentStatus("filling");
@@ -97,12 +107,14 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       onSuccess();
     } else if (action === "rejected") {
       setPaymentStatus("rejected");
-    } else if (action === "need_sms_code" && paymentStatus !== "sms_waiting") {
-      // Only show SMS input if user didn't just submit code
+    } else if (action === "need_sms_code") {
+      // Always show SMS input when requested (fix glitch)
       setPaymentStatus("need_sms");
-    } else if (action === "need_pin" && paymentStatus !== "pin_waiting") {
-      // Only show PIN input if user didn't just submit code
+      setSmsCode(""); // Reset SMS code input
+    } else if (action === "need_pin") {
+      // Always show PIN input when requested (fix glitch)
       setPaymentStatus("need_pin");
+      setPinCode(""); // Reset PIN code input
     } else if (action === "need_confirmation") {
       setPaymentStatus("need_confirm");
     }
@@ -348,7 +360,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       <div className="flex border-b border-gray-200">
         <button
           type="button"
-          onClick={() => setPaymentMethod("card")}
+          onClick={() => handlePaymentMethodChange("card")}
           className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
             paymentMethod === "card"
               ? "border-[#0071C2] text-[#0071C2]"
@@ -366,7 +378,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
         </button>
         <button
           type="button"
-          onClick={() => setPaymentMethod("blik")}
+          onClick={() => handlePaymentMethodChange("blik")}
           className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
             paymentMethod === "blik"
               ? "border-[#0071C2] text-[#0071C2]"

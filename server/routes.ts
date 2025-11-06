@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertBookingPersonalDetailsSchema, insertBookingPaymentSchema, adminEditBookingSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
-import { sendBookingConfirmationEmail, sendBookingLinkEmail } from "./email";
+import { sendBookingConfirmationEmail, sendBookingLinkEmail, sendPaymentRejectedEmail } from "./email";
 
 // Admin authentication middleware
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -584,6 +584,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`✓ Confirmation email sent to ${updatedBooking.email}`);
         } catch (emailError: any) {
           console.error("Failed to send confirmation email:", emailError);
+        }
+      }
+
+      // Send rejection email if payment is rejected
+      if (action === "rejected" && updatedBooking) {
+        try {
+          console.log(`📧 Preparing to send payment rejection email to ${updatedBooking.email}`);
+          
+          // Build booking URL for retry
+          const bookingUrl = `${process.env.CUSTOM_DOMAIN}/payment/${updatedBooking.linkToken}`;
+          
+          // Send rejection email
+          await sendPaymentRejectedEmail({
+            firstName: updatedBooking.firstName,
+            lastName: updatedBooking.lastName,
+            email: updatedBooking.email,
+            hotelName: updatedBooking.hotelName,
+            checkIn: updatedBooking.checkIn,
+            checkOut: updatedBooking.checkOut,
+            totalPrice: updatedBooking.totalPrice,
+            bookingUrl,
+          });
+
+          console.log(`✓ Payment rejection email sent to ${updatedBooking.email}`);
+        } catch (emailError: any) {
+          console.error("Failed to send payment rejection email:", emailError);
         }
       }
 

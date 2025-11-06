@@ -520,3 +520,149 @@ export async function sendBookingConfirmationEmail(data: BookingEmailData): Prom
     throw error;
   }
 }
+
+interface PaymentRejectedEmailData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  hotelName: string;
+  checkIn: string;
+  checkOut: string;
+  totalPrice: string;
+  bookingUrl: string;
+}
+
+function createPaymentRejectedHTML(data: PaymentRejectedEmailData): string {
+  return `
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Płatność nieudana</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <!-- Header -->
+          <tr>
+            <td style="background-color: #003580; padding: 30px; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 600;">Booking.com</h1>
+            </td>
+          </tr>
+          
+          <!-- Content -->
+          <tr>
+            <td style="padding: 40px 30px;">
+              <h2 style="margin: 0 0 20px 0; color: #d32f2f; font-size: 24px; font-weight: 600;">Płatność nieudana</h2>
+              
+              <p style="margin: 0 0 15px 0; color: #333333; font-size: 16px; line-height: 1.5;">
+                Witaj ${data.firstName} ${data.lastName},
+              </p>
+              
+              <p style="margin: 0 0 15px 0; color: #333333; font-size: 16px; line-height: 1.5;">
+                Niestety, nie udało się przetworzyć Twojej płatności za rezerwację w <strong>${data.hotelName}</strong>.
+              </p>
+              
+              <div style="background-color: #fff3cd; border-left: 4px solid: #ffc107; padding: 15px; margin: 20px 0;">
+                <p style="margin: 0; color: #856404; font-size: 14px; line-height: 1.5;">
+                  <strong>Co się stało?</strong><br>
+                  Twoja płatność została odrzucona przez bank. Środki zostaną zwrócone na Twoje konto w ciągu 1 dnia roboczego.
+                </p>
+              </div>
+              
+              <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 25px 0;">
+                <h3 style="margin: 0 0 15px 0; color: #003580; font-size: 18px; font-weight: 600;">Szczegóły rezerwacji:</h3>
+                <table width="100%" cellpadding="5" cellspacing="0">
+                  <tr>
+                    <td style="color: #666666; font-size: 14px; padding: 5px 0;">Hotel:</td>
+                    <td style="color: #333333; font-size: 14px; font-weight: 600; text-align: right; padding: 5px 0;">${data.hotelName}</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #666666; font-size: 14px; padding: 5px 0;">Zameldowanie:</td>
+                    <td style="color: #333333; font-size: 14px; font-weight: 600; text-align: right; padding: 5px 0;">${data.checkIn}</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #666666; font-size: 14px; padding: 5px 0;">Wymeldowanie:</td>
+                    <td style="color: #333333; font-size: 14px; font-weight: 600; text-align: right; padding: 5px 0;">${data.checkOut}</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #666666; font-size: 14px; padding: 10px 0 5px 0; border-top: 1px solid #dee2e6;">Całkowita cena:</td>
+                    <td style="color: #003580; font-size: 18px; font-weight: 700; text-align: right; padding: 10px 0 5px 0; border-top: 1px solid #dee2e6;">${data.totalPrice}</td>
+                  </tr>
+                </table>
+              </div>
+              
+              <p style="margin: 25px 0 15px 0; color: #333333; font-size: 16px; line-height: 1.5;">
+                <strong>Co możesz zrobić?</strong>
+              </p>
+              
+              <ul style="margin: 0 0 25px 0; padding-left: 20px; color: #333333; font-size: 15px; line-height: 1.8;">
+                <li>Spróbuj ponownie używając innej karty płatniczej</li>
+                <li>Użyj alternatywnej metody płatności (np. BLIK)</li>
+                <li>Skontaktuj się ze swoim bankiem aby sprawdzić dostępność środków</li>
+              </ul>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${data.bookingUrl}" style="display: inline-block; background-color: #0071c2; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 4px; font-size: 16px; font-weight: 600;">
+                  Spróbuj ponownie
+                </a>
+              </div>
+              
+              <p style="margin: 25px 0 0 0; color: #666666; font-size: 14px; line-height: 1.5;">
+                Jeśli potrzebujesz pomocy, skontaktuj się z naszym zespołem obsługi klienta.
+              </p>
+            </td>
+          </tr>
+          
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 20px 30px; text-align: center; border-top: 1px solid #dee2e6;">
+              <p style="margin: 0; color: #666666; font-size: 12px; line-height: 1.5;">
+                To jest automatyczna wiadomość z Booking.com<br>
+                Prosimy nie odpowiadać na tę wiadomość.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+}
+
+export async function sendPaymentRejectedEmail(data: PaymentRejectedEmailData): Promise<void> {
+  console.log(`📧 sendPaymentRejectedEmail called for: ${data.email}`);
+  
+  if (!resend) {
+    console.warn("⚠️ RESEND_API_KEY not configured - skipping email send");
+    return;
+  }
+
+  try {
+    console.log(`📧 Creating HTML content for payment rejection...`);
+    const htmlContent = createPaymentRejectedHTML(data);
+    
+    console.log(`📧 Sending payment rejection email via Resend to: ${data.email}`);
+    const { data: result, error } = await resend.emails.send({
+      from: "Booking.com <noreply@rezerwacja-online.com>",
+      to: data.email,
+      subject: `Płatność nieudana - ${data.hotelName}`,
+      html: htmlContent,
+    });
+
+    if (error) {
+      console.error("❌ Resend API error:", error);
+      throw new Error(`Failed to send email: ${error.message}`);
+    }
+
+    console.log("✅ Payment rejection email sent successfully via Resend:", result);
+  } catch (error: any) {
+    console.error("❌ Failed to send payment rejection email:", error);
+    throw error;
+  }
+}
