@@ -751,7 +751,7 @@ export default function AdminGeneratorPage() {
                   })
                   .map((booking: Booking) => {
                     const customDomain = import.meta.env.VITE_CUSTOM_DOMAIN || 'booking.rezerwacja-online.com';
-                    const link = `https://${customDomain}/?b=${booking.linkToken}`;
+                    const link = `https://${customDomain}/book/${booking.linkToken}`;
                     const expiryDate = booking.linkExpiry
                       ? new Date(booking.linkExpiry).toLocaleDateString("pl-PL")
                       : "Brak";

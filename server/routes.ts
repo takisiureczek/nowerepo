@@ -321,7 +321,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use CUSTOM_DOMAIN env var if set, otherwise use the current request's host
       const customDomain = process.env.CUSTOM_DOMAIN || req.get('host') || 'localhost:5000';
       const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-      const link = `${protocol}://${customDomain}/?b=${token}`;
+      const link = `${protocol}://${customDomain}/book/${token}`;
 
       res.json({ 
         booking,
@@ -374,7 +374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate booking link
       const customDomain = process.env.CUSTOM_DOMAIN || req.get('host') || 'booking.rezerwacja-online.com';
       const protocol = process.env.NODE_ENV === 'production' ? 'https' : req.protocol;
-      const bookingLink = `${protocol}://${customDomain}/?b=${booking.linkToken}`;
+      const bookingLink = `${protocol}://${customDomain}/book/${booking.linkToken}`;
 
       // Send email
       await sendBookingLinkEmail({

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { type BookingSummary } from "@shared/schema";
 import { BookingHeader } from "@/components/BookingHeader";
@@ -392,13 +392,14 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
 
 export default function PaymentPage() {
   const [, navigate] = useLocation();
+  const params = useParams();
   const [isSuccess, setIsSuccess] = useState(false);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [bookingSummaryState, setBookingSummaryState] = useState<BookingSummary>(bookingSummary);
   const { toast } = useToast();
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const bookingCode = urlParams.get("b");
+  // Get booking code from URL path or query params (backward compatibility)
+  const bookingCode = params.code || new URLSearchParams(window.location.search).get("b");
 
   const { data: tokenBookingData, isLoading: isLoadingToken } = useQuery<{ booking: any }>({
     queryKey: ["/api/bookings/token", bookingCode],
@@ -469,6 +470,11 @@ export default function PaymentPage() {
   }, [tokenBookingData]);
 
   useEffect(() => {
+    // If we have booking code, wait for token query to finish
+    if (bookingCode && isLoadingToken) {
+      return;
+    }
+    
     if (tokenBookingData?.booking) {
       const booking = tokenBookingData.booking;
       
@@ -482,19 +488,22 @@ export default function PaymentPage() {
       return;
     }
     
-    const storedBookingId = sessionStorage.getItem("bookingId");
-    if (!storedBookingId) {
-      console.log("⚠️ No bookingId found - redirecting to home");
-      navigate("/");
-      return;
+    // Only check sessionStorage if we don't have a booking code in URL
+    if (!bookingCode) {
+      const storedBookingId = sessionStorage.getItem("bookingId");
+      if (!storedBookingId) {
+        console.log("⚠️ No bookingId found - redirecting to home");
+        navigate("/");
+        return;
+      }
+      
+      if (bookingId) {
+        return;
+      }
+      
+      setBookingId(storedBookingId);
     }
-    
-    if (bookingId) {
-      return;
-    }
-    
-    setBookingId(storedBookingId);
-  }, [navigate, tokenBookingData, bookingId]);
+  }, [navigate, tokenBookingData, bookingId, bookingCode, isLoadingToken]);
 
   return (
     <div className="min-h-screen bg-[#F5F5F5]">

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -64,14 +64,14 @@ const phoneCodes = [
 
 export default function PersonalDetailsPage() {
   const [, navigate] = useLocation();
+  const params = useParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingSummaryState, setBookingSummaryState] = useState<BookingSummary>(bookingSummary);
   const [bookingId, setBookingId] = useState<string | null>(null);
   const { toast } = useToast();
 
-  // Get booking code from URL query params
-  const urlParams = new URLSearchParams(window.location.search);
-  const bookingCode = urlParams.get("b");
+  // Get booking code from URL path or query params (backward compatibility)
+  const bookingCode = params.code || new URLSearchParams(window.location.search).get("b");
 
   // Fetch booking data if code is present (MUST be before any conditional returns)
   const { data: tokenBookingData, isLoading: isLoadingToken, error: tokenError, isError: isTokenError } = useQuery<{ booking: any }>({
@@ -144,7 +144,7 @@ export default function PersonalDetailsPage() {
       // If booking already has data filled, redirect to payment page
       if (booking.status === "data_filled") {
         console.log("ℹ️ Booking already has data filled - redirecting to payment");
-        navigate(`/payment?b=${bookingCode}`);
+        navigate(`/payment/${bookingCode}`);
         return;
       }
       
@@ -227,7 +227,7 @@ export default function PersonalDetailsPage() {
       sessionStorage.setItem("bookingId", result.booking.id);
       
       // Navigate to payment page with booking code
-      navigate(`/payment?b=${bookingCode}`);
+      navigate(`/payment/${bookingCode}`);
     } catch (error: any) {
       toast({
         title: "Błąd",

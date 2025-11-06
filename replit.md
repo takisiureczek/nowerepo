@@ -11,6 +11,19 @@ This project is a full-stack web application replicating the Booking.com payment
 - Link generator for customized booking links.
 - Real-time admin control over simulated payment actions.
 
+## Recent Changes
+
+### November 6, 2025 - URL Routing Migration
+- **Critical Fix**: Migrated from query parameters (`/?b=CODE`) to path parameters (`/book/CODE`, `/payment/CODE`)
+- **Reason**: Replit iframe strips query parameters from URLs, breaking the booking flow
+- **Changes Made**:
+  - Updated all routes to use path parameters: `/book/:code` and `/payment/:code`
+  - Modified backend email generation to use new URL format
+  - Updated admin panel link generation and copying
+  - Added backward compatibility for old query parameter format
+  - All navigation now uses new path-based format
+- **Testing**: Verified full booking flow works with new routing structure
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

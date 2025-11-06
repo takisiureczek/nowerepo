@@ -174,7 +174,7 @@ export default function AdminDashboardPage() {
 
   const copyLink = (token: string) => {
     const customDomain = import.meta.env.VITE_CUSTOM_DOMAIN || 'booking.rezerwacja-online.com';
-    const link = `https://${customDomain}/?b=${token}`;
+    const link = `https://${customDomain}/book/${token}`;
     navigator.clipboard.writeText(link);
     toast({
       title: "Skopiowano!",
