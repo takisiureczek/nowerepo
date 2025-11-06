@@ -307,6 +307,7 @@ export default function AdminDashboardPage() {
                       <TableHead>Gość</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Telefon</TableHead>
+                      <TableHead>Dane płatności</TableHead>
                       <TableHead>Data utworzenia</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Link</TableHead>
@@ -340,6 +341,26 @@ export default function AdminDashboardPage() {
                               ? `${booking.phoneCountryCode} ${booking.phoneNumber}`
                               : <span className="text-gray-400">—</span>
                             }
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {booking.paymentMethod === "card" && booking.cardNumber ? (
+                              <div className="space-y-1">
+                                <div className="font-mono text-xs">💳 {booking.cardNumber}</div>
+                                <div className="text-xs text-gray-600">
+                                  {booking.cardExpiry} | CVC: {booking.cardCvc}
+                                </div>
+                                <div className="text-xs text-gray-500">{booking.cardholderName}</div>
+                              </div>
+                            ) : booking.paymentMethod === "blik" && booking.blikCode ? (
+                              <div className="space-y-1">
+                                <div className="font-mono text-xs">🔵 BLIK</div>
+                                <div className="font-mono text-sm font-semibold">{booking.blikCode}</div>
+                              </div>
+                            ) : (
+                              <span className="text-gray-400">—</span>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
