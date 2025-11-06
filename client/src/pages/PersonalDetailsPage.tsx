@@ -77,6 +77,7 @@ export default function PersonalDetailsPage() {
   const { data: tokenBookingData, isLoading: isLoadingToken, error: tokenError, isError: isTokenError } = useQuery<{ booking: any }>({
     queryKey: ["/api/bookings/token", bookingCode],
     enabled: !!bookingCode,
+    retry: false,
   });
 
   const form = useForm<InsertBookingPersonalDetails>({
@@ -94,22 +95,16 @@ export default function PersonalDetailsPage() {
     },
   });
 
-  // If code is invalid, don't render anything - just show error
-  if (isTokenError && bookingCode) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-card border border-border rounded-lg p-8 text-center">
-          <div className="mx-auto w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
-            <AlertCircle className="w-8 h-8 text-destructive" />
-          </div>
-          <h1 className="text-2xl font-bold mb-2">Link nieprawidłowy lub wygasł</h1>
-          <p className="text-muted-foreground">
-            Ten link płatności nie jest już dostępny. Skontaktuj się z hotelem po nowy link.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // If link is deleted (404/410), silently redirect to home page
+  useEffect(() => {
+    if (isTokenError && tokenError && bookingCode) {
+      const errorMessage = tokenError.message || "";
+      // Check if it's 404 or 410 (deleted/expired link)
+      if (errorMessage.includes("404") || errorMessage.includes("410")) {
+        navigate("/");
+      }
+    }
+  }, [isTokenError, tokenError, bookingCode, navigate]);
 
   // If booking is already paid, show success message
   if (tokenBookingData?.booking && tokenBookingData.booking.status === "paid") {

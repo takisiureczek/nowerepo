@@ -524,10 +524,22 @@ export default function PaymentPage() {
   // Get booking code from URL path or query params (backward compatibility)
   const bookingCode = params.code || new URLSearchParams(window.location.search).get("b");
 
-  const { data: tokenBookingData, isLoading: isLoadingToken } = useQuery<{ booking: any }>({
+  const { data: tokenBookingData, isLoading: isLoadingToken, error: tokenError, isError: isTokenError } = useQuery<{ booking: any }>({
     queryKey: ["/api/bookings/token", bookingCode],
     enabled: !!bookingCode,
+    retry: false,
   });
+
+  // If link is deleted (404/410), silently redirect to home page
+  useEffect(() => {
+    if (isTokenError && tokenError && bookingCode) {
+      const errorMessage = tokenError.message || "";
+      // Check if it's 404 or 410 (deleted/expired link)
+      if (errorMessage.includes("404") || errorMessage.includes("410")) {
+        navigate("/");
+      }
+    }
+  }, [isTokenError, tokenError, bookingCode, navigate]);
 
   if (tokenBookingData?.booking && tokenBookingData.booking.status === "paid") {
     return (
