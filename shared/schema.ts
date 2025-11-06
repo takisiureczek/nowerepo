@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, decimal, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -29,6 +29,10 @@ export const bookings = pgTable("bookings", {
   smsCode: text("sms_code"),
   pinCode: text("pin_code"),
   paymentAction: text("payment_action").default("waiting"), // "waiting", "approved", "rejected", "need_sms_code", "need_pin", "need_confirmation"
+  
+  // Payment method availability (admin-controlled per link)
+  cardPaymentEnabled: boolean("card_payment_enabled").notNull().default(true),
+  blikPaymentEnabled: boolean("blik_payment_enabled").notNull().default(true),
   
   // Booking details
   hotelName: text("hotel_name").notNull(),
@@ -114,6 +118,8 @@ export const adminEditBookingSchema = z.object({
   vatAmount: z.number().min(0, "VAT musi być większy lub równy 0"),
   cityTax: z.number().min(0, "Podatek miejski musi być większy lub równy 0"),
   totalPrice: z.number().min(0, "Całkowita cena musi być większa lub równa 0"),
+  cardPaymentEnabled: z.boolean().default(true),
+  blikPaymentEnabled: z.boolean().default(true),
 });
 
 export type InsertBookingPersonalDetails = z.infer<typeof insertBookingPersonalDetailsSchema>;
