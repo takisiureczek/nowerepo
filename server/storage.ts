@@ -34,6 +34,8 @@ export class DatabaseStorage implements IStorage {
         cardExpiry: bookingData.cardExpiry || null,
         cardCvc: bookingData.cardCvc || null,
         blikCode: bookingData.blikCode || null,
+        cardPaymentEnabled: bookingData.cardPaymentEnabled !== undefined ? bookingData.cardPaymentEnabled : true,
+        blikPaymentEnabled: bookingData.blikPaymentEnabled !== undefined ? bookingData.blikPaymentEnabled : true,
         hotelName: bookingData.hotelName || "Noli Gdansk Old Town",
         hotelAddress: bookingData.hotelAddress || null,
         hotelImage: bookingData.hotelImage || null,
