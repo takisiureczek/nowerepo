@@ -80,7 +80,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   };
 
   // Poll booking status every second when waiting for admin action
-  const { data: bookingData } = useQuery({
+  const { data: bookingData, isFetching } = useQuery({
     queryKey: ["/api/bookings", bookingId],
     enabled: paymentStatus !== "filling" && paymentStatus !== "success",
     refetchInterval: 1000, // Poll every 1 second
@@ -89,9 +89,6 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   // Update payment status based on backend paymentAction
   useEffect(() => {
     if (!bookingData || paymentStatus === "filling" || paymentStatus === "success") return;
-    
-    // Ignore stale cache data during initial payment processing (prevents "rejected" flicker on retry)
-    if (paymentStatus === "processing") return;
 
     const action = (bookingData as any).booking?.paymentAction;
     
