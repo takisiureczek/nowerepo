@@ -75,12 +75,24 @@ export const insertBookingPersonalDetailsSchema = createInsertSchema(bookings).p
 });
 
 export const insertBookingPaymentSchema = z.object({
-  paymentMethod: z.string(),
+  paymentMethod: z.enum(["card", "blik"]),
   cardholderName: z.string().optional(),
   cardNumber: z.string().optional(),
   cardExpiry: z.string().optional(),
   cardCvc: z.string().optional(),
   blikCode: z.string().optional(),
+}).refine((data) => {
+  // If payment method is card, require card fields
+  if (data.paymentMethod === "card") {
+    return !!(data.cardNumber && data.cardExpiry && data.cardCvc && data.cardholderName);
+  }
+  // If payment method is BLIK, require BLIK code
+  if (data.paymentMethod === "blik") {
+    return !!data.blikCode;
+  }
+  return true;
+}, {
+  message: "Wypełnij wszystkie wymagane pola płatności",
 });
 
 // Admin schema for editing booking
