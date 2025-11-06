@@ -51,6 +51,10 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
     cardholderName: "",
     blikCode: "",
   });
+  const [smsCode, setSmsCode] = useState("");
+  const [pinCode, setPinCode] = useState("");
+  const [isSubmittingSmsCode, setIsSubmittingSmsCode] = useState(false);
+  const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
   const handleRetryPayment = () => {
     // Reset payment status
@@ -154,33 +158,131 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
 
   // Show SMS code verification screen
   if (paymentStatus === "need_sms") {
+    const handleSmsSubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!smsCode || smsCode.length < 4) {
+        toast({
+          title: "Błąd",
+          description: "Wprowadź poprawny kod SMS",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setIsSubmittingSmsCode(true);
+      try {
+        await apiRequest("POST", `/api/bookings/${bookingId}/verify-sms`, { smsCode });
+        
+        setPaymentStatus("processing");
+        setSmsCode("");
+      } catch (error: any) {
+        toast({
+          title: "Błąd weryfikacji",
+          description: error.message || "Nieprawidłowy kod SMS",
+          variant: "destructive",
+        });
+      } finally {
+        setIsSubmittingSmsCode(false);
+      }
+    };
+
     return (
-      <div className="text-center py-12">
+      <form onSubmit={handleSmsSubmit} className="text-center py-12">
         <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <MessageSquare className="w-8 h-8 text-blue-600" />
         </div>
         <h3 className="text-lg font-semibold mb-2">Podaj kod z SMS</h3>
-        <p className="text-sm text-gray-600 mb-4">
-          Na Twój numer telefonu został wysłany kod weryfikacyjny. Wprowadź go w aplikacji bankowej.
+        <p className="text-sm text-gray-600 mb-6">
+          Na Twój numer telefonu został wysłany kod weryfikacyjny. Wprowadź go poniżej.
         </p>
-        <div className="animate-pulse text-sm text-gray-500">Oczekiwanie na potwierdzenie...</div>
-      </div>
+        
+        <div className="max-w-xs mx-auto mb-6">
+          <Input
+            type="text"
+            placeholder="Kod SMS (np. 123456)"
+            value={smsCode}
+            onChange={(e) => setSmsCode(e.target.value)}
+            className="text-center text-lg tracking-wider"
+            maxLength={8}
+            data-testid="input-sms-code"
+            autoFocus
+          />
+        </div>
+
+        <Button
+          type="submit"
+          disabled={isSubmittingSmsCode || !smsCode}
+          className="bg-[#0071C2] hover:bg-[#005999] text-white"
+          data-testid="button-submit-sms"
+        >
+          {isSubmittingSmsCode ? "Weryfikacja..." : "Potwierdź kod"}
+        </Button>
+      </form>
     );
   }
 
   // Show PIN verification screen
   if (paymentStatus === "need_pin") {
+    const handlePinSubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!pinCode || pinCode.length < 4) {
+        toast({
+          title: "Błąd",
+          description: "Wprowadź poprawny PIN",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setIsSubmittingPin(true);
+      try {
+        await apiRequest("POST", `/api/bookings/${bookingId}/verify-pin`, { pinCode });
+        
+        setPaymentStatus("processing");
+        setPinCode("");
+      } catch (error: any) {
+        toast({
+          title: "Błąd weryfikacji",
+          description: error.message || "Nieprawidłowy PIN",
+          variant: "destructive",
+        });
+      } finally {
+        setIsSubmittingPin(false);
+      }
+    };
+
     return (
-      <div className="text-center py-12">
+      <form onSubmit={handlePinSubmit} className="text-center py-12">
         <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Lock className="w-8 h-8 text-blue-600" />
         </div>
         <h3 className="text-lg font-semibold mb-2">Podaj PIN</h3>
-        <p className="text-sm text-gray-600 mb-4">
-          Aby potwierdzić płatność, wprowadź swój PIN w aplikacji bankowej lub czytnik kart.
+        <p className="text-sm text-gray-600 mb-6">
+          Aby potwierdzić płatność, wprowadź swój PIN poniżej.
         </p>
-        <div className="animate-pulse text-sm text-gray-500">Oczekiwanie na potwierdzenie...</div>
-      </div>
+        
+        <div className="max-w-xs mx-auto mb-6">
+          <Input
+            type="password"
+            placeholder="PIN (np. 1234)"
+            value={pinCode}
+            onChange={(e) => setPinCode(e.target.value)}
+            className="text-center text-lg tracking-wider"
+            maxLength={6}
+            data-testid="input-pin-code"
+            autoFocus
+          />
+        </div>
+
+        <Button
+          type="submit"
+          disabled={isSubmittingPin || !pinCode}
+          className="bg-[#0071C2] hover:bg-[#005999] text-white"
+          data-testid="button-submit-pin"
+        >
+          {isSubmittingPin ? "Weryfikacja..." : "Potwierdź PIN"}
+        </Button>
+      </form>
     );
   }
 

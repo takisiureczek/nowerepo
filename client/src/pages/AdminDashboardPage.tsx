@@ -27,11 +27,11 @@ export default function AdminDashboardPage() {
     queryKey: ["/api/admin/me"],
   });
 
-  // Fetch all bookings with auto-refresh every 5 seconds
+  // Fetch all bookings with auto-refresh every 0.5 seconds for instant updates
   const { data, isLoading, error } = useQuery<{ bookings: Booking[] }>({
     queryKey: ["/api/admin/bookings"],
     enabled: authData?.isAuthenticated === true,
-    refetchInterval: 5000, // Auto-refresh every 5 seconds
+    refetchInterval: 500, // Auto-refresh every 0.5 seconds for instant updates
   });
 
   // Play notification sound

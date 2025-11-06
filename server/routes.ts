@@ -201,6 +201,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Verify SMS code (simulated - in real app would verify with bank)
+  app.post("/api/bookings/:id/verify-sms", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { smsCode } = req.body;
+
+      const booking = await storage.getBooking(id);
+      if (!booking) {
+        return res.status(404).json({
+          message: "Rezerwacja nie została znaleziona",
+        });
+      }
+
+      console.log(`📱 SMS code received: ${smsCode} for booking ${id}`);
+      
+      // In simulation, any code is "valid" - admin will still control approval
+      res.json({ success: true, message: "Kod SMS zweryfikowany" });
+    } catch (error: any) {
+      res.status(500).json({
+        message: "Błąd serwera: " + error.message,
+      });
+    }
+  });
+
+  // Verify PIN code (simulated - in real app would verify with bank)
+  app.post("/api/bookings/:id/verify-pin", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { pinCode } = req.body;
+
+      const booking = await storage.getBooking(id);
+      if (!booking) {
+        return res.status(404).json({
+          message: "Rezerwacja nie została znaleziona",
+        });
+      }
+
+      console.log(`🔐 PIN code received: ${pinCode} for booking ${id}`);
+      
+      // In simulation, any PIN is "valid" - admin will still control approval
+      res.json({ success: true, message: "PIN zweryfikowany" });
+    } catch (error: any) {
+      res.status(500).json({
+        message: "Błąd serwera: " + error.message,
+      });
+    }
+  });
+
   // Get all bookings (for admin purposes)
   app.get("/api/admin/bookings", requireAdmin, async (req, res) => {
     try {
