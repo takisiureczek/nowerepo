@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Check, Upload, X, Trash2, Eye, LogOut, PlusCircle, Moon, Sun } from "lucide-react";
 import type { Booking } from "@shared/schema";
@@ -30,6 +31,8 @@ const bookingSchema = z.object({
   guests: z.coerce.number().min(1, "Liczba gości musi być większa niż 0"),
   rooms: z.coerce.number().min(1, "Liczba pokoi musi być większa niż 0"),
   totalPrice: z.coerce.number().min(0, "Całkowita cena musi być większa lub równa 0"),
+  cardPaymentEnabled: z.boolean().default(true),
+  blikPaymentEnabled: z.boolean().default(true),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -102,6 +105,8 @@ export default function AdminGeneratorPage() {
       guests: 2,
       rooms: 1,
       totalPrice: 1126.50,
+      cardPaymentEnabled: true,
+      blikPaymentEnabled: true,
     },
   });
 
@@ -713,6 +718,60 @@ export default function AdminGeneratorPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Payment Methods Configuration */}
+                <div className="pt-4 space-y-4">
+                  <h3 className="text-sm font-semibold">Dostępne metody płatności</h3>
+                  <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+                    <FormField
+                      control={bookingForm.control}
+                      name="cardPaymentEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between space-x-2">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base font-normal">
+                              💳 Płatność kartą
+                            </FormLabel>
+                            <p className="text-sm text-muted-foreground">
+                              Włącz/wyłącz możliwość płatności kartą
+                            </p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-card-payment"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={bookingForm.control}
+                      name="blikPaymentEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between space-x-2">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base font-normal">
+                              🔵 Płatność BLIK
+                            </FormLabel>
+                            <p className="text-sm text-muted-foreground">
+                              Włącz/wyłącz możliwość płatności BLIK
+                            </p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-blik-payment"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
 
                 <Button
                   type="submit"
