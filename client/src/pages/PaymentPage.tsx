@@ -61,30 +61,9 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
   const isCardEnabled = bookingSettings?.cardPaymentEnabled !== false; // Default to true if undefined
   const isBlikEnabled = bookingSettings?.blikPaymentEnabled !== false; // Default to true if undefined
 
-  // Handle payment method change with validation
+  // Handle payment method change
   const handlePaymentMethodChange = (method: "card" | "blik") => {
-    // Check if payment method is enabled
-    if (method === "card" && !isCardEnabled) {
-      toast({
-        title: "Metoda płatności niedostępna",
-        description: "Płatność kartą jest chwilowo niedostępna z powodów technicznych",
-        variant: "destructive",
-        duration: 3000,
-      });
-      return;
-    }
-    
-    if (method === "blik" && !isBlikEnabled) {
-      toast({
-        title: "Metoda płatności niedostępna",
-        description: "Płatność BLIK jest chwilowo niedostępna z powodów technicznych",
-        variant: "destructive",
-        duration: 3000,
-      });
-      return;
-    }
-    
-    // Method is enabled - change it (NO toast for success)
+    // Always allow switching tabs (red message will show if disabled)
     setPaymentMethod(method);
   };
 
@@ -446,97 +425,113 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
 
       {/* Card Payment Form */}
       {paymentMethod === "card" && (
-        <div className="space-y-4 pt-4">
-          <div>
-            <Label htmlFor="cardNumber" className="text-sm font-medium">
-              Numer karty
-            </Label>
-            <Input
-              id="cardNumber"
-              type="text"
-              placeholder="1234 5678 9012 3456"
-              className="mt-1"
-              data-testid="input-card-number"
-              value={formData.cardNumber}
-              onChange={(e) => handleInputChange("cardNumber", e.target.value)}
-            />
+        !isCardEnabled ? (
+          <div className="bg-red-50 border border-red-300 rounded-lg p-6 mt-4">
+            <p className="text-red-600 font-semibold text-center">
+              Płatność kartą jest chwilowo niedostępna z powodów technicznych.
+            </p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+        ) : (
+          <div className="space-y-4 pt-4">
             <div>
-              <Label htmlFor="cardExpiry" className="text-sm font-medium">
-                Data ważności
+              <Label htmlFor="cardNumber" className="text-sm font-medium">
+                Numer karty
               </Label>
               <Input
-                id="cardExpiry"
+                id="cardNumber"
                 type="text"
-                placeholder="MM/RR"
+                placeholder="1234 5678 9012 3456"
                 className="mt-1"
-                data-testid="input-card-expiry"
-                value={formData.cardExpiry}
-                onChange={(e) => handleInputChange("cardExpiry", e.target.value)}
+                data-testid="input-card-number"
+                value={formData.cardNumber}
+                onChange={(e) => handleInputChange("cardNumber", e.target.value)}
               />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="cardExpiry" className="text-sm font-medium">
+                  Data ważności
+                </Label>
+                <Input
+                  id="cardExpiry"
+                  type="text"
+                  placeholder="MM/RR"
+                  className="mt-1"
+                  data-testid="input-card-expiry"
+                  value={formData.cardExpiry}
+                  onChange={(e) => handleInputChange("cardExpiry", e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="cardCvc" className="text-sm font-medium">
+                  CVC
+                </Label>
+                <Input
+                  id="cardCvc"
+                  type="text"
+                  placeholder="123"
+                  className="mt-1"
+                  data-testid="input-card-cvc"
+                  value={formData.cardCvc}
+                  onChange={(e) => handleInputChange("cardCvc", e.target.value)}
+                />
+              </div>
             </div>
             <div>
-              <Label htmlFor="cardCvc" className="text-sm font-medium">
-                CVC
+              <Label htmlFor="cardName" className="text-sm font-medium">
+                Imię i nazwisko na karcie
               </Label>
               <Input
-                id="cardCvc"
+                id="cardName"
                 type="text"
-                placeholder="123"
+                placeholder="Jan Kowalski"
                 className="mt-1"
-                data-testid="input-card-cvc"
-                value={formData.cardCvc}
-                onChange={(e) => handleInputChange("cardCvc", e.target.value)}
+                data-testid="input-card-name"
+                value={formData.cardholderName}
+                onChange={(e) => handleInputChange("cardholderName", e.target.value)}
               />
             </div>
           </div>
-          <div>
-            <Label htmlFor="cardName" className="text-sm font-medium">
-              Imię i nazwisko na karcie
-            </Label>
-            <Input
-              id="cardName"
-              type="text"
-              placeholder="Jan Kowalski"
-              className="mt-1"
-              data-testid="input-card-name"
-              value={formData.cardholderName}
-              onChange={(e) => handleInputChange("cardholderName", e.target.value)}
-            />
-          </div>
-        </div>
+        )
       )}
 
       {/* BLIK Payment Form */}
       {paymentMethod === "blik" && (
-        <div className="space-y-4 pt-4">
-          <div>
-            <Label htmlFor="blikCode" className="text-sm font-medium">
-              Kod BLIK
-            </Label>
-            <Input
-              id="blikCode"
-              type="text"
-              placeholder="123 456"
-              maxLength={7}
-              className="mt-1 text-center text-2xl font-mono tracking-widest"
-              data-testid="input-blik-code"
-              value={formData.blikCode}
-              onChange={(e) => handleInputChange("blikCode", e.target.value)}
-            />
-          </div>
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <p className="text-sm text-blue-900">
-              <strong>Jak działa płatność BLIK?</strong>
+        !isBlikEnabled ? (
+          <div className="bg-red-50 border border-red-300 rounded-lg p-6 mt-4">
+            <p className="text-red-600 font-semibold text-center">
+              Płatność BLIK jest chwilowo niedostępna z powodów technicznych.
             </p>
-            <ol className="text-sm text-blue-800 mt-2 space-y-1 list-decimal list-inside">
-              <li>Wpisz 6-cyfrowy kod z aplikacji bankowej</li>
-              <li>Kliknij "Zarezerwuj i zapłać"</li>
-              <li>Potwierdź transakcję w aplikacji bankowej</li>
-            </ol>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-4 pt-4">
+            <div>
+              <Label htmlFor="blikCode" className="text-sm font-medium">
+                Kod BLIK
+              </Label>
+              <Input
+                id="blikCode"
+                type="text"
+                placeholder="123 456"
+                maxLength={7}
+                className="mt-1 text-center text-2xl font-mono tracking-widest"
+                data-testid="input-blik-code"
+                value={formData.blikCode}
+                onChange={(e) => handleInputChange("blikCode", e.target.value)}
+              />
+            </div>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <p className="text-sm text-blue-900">
+                <strong>Jak działa płatność BLIK?</strong>
+              </p>
+              <ol className="text-sm text-blue-800 mt-2 space-y-1 list-decimal list-inside">
+                <li>Wpisz 6-cyfrowy kod z aplikacji bankowej</li>
+                <li>Kliknij "Zarezerwuj i zapłać"</li>
+                <li>Potwierdź transakcję w aplikacji bankowej</li>
+              </ol>
+            </div>
+          </div>
+        )
       )}
 
       {/* Marketing Consent */}
@@ -569,7 +564,8 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
       <div className="pt-6">
         <Button
           type="submit"
-          className="w-full h-[52px] bg-[#0071C2] hover:bg-[#00509E] text-white font-semibold text-base flex items-center justify-center gap-2 rounded-lg"
+          disabled={(paymentMethod === "card" && !isCardEnabled) || (paymentMethod === "blik" && !isBlikEnabled)}
+          className="w-full h-[52px] bg-[#0071C2] hover:bg-[#00509E] text-white font-semibold text-base flex items-center justify-center gap-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
           data-testid="button-complete-booking"
         >
           <Lock className="w-5 h-5" />
