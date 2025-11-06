@@ -124,7 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get booking by ID (for polling)
+  // Get booking by ID (for polling) - returns only non-sensitive data
   app.get("/api/bookings/:id", async (req, res) => {
     try {
       const { id } = req.params;
@@ -136,7 +136,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      res.json({ booking });
+      // Return only paymentAction and status, NO sensitive payment data
+      res.json({ 
+        booking: {
+          id: booking.id,
+          paymentAction: booking.paymentAction,
+          status: booking.status,
+        }
+      });
     } catch (error: any) {
       res.status(500).json({
         message: "Błąd serwera: " + error.message,
@@ -188,26 +195,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           errors: error.errors,
         });
       }
-      res.status(500).json({
-        message: "Błąd serwera: " + error.message,
-      });
-    }
-  });
-
-  // Get booking by ID
-  app.get("/api/bookings/:id", async (req, res) => {
-    try {
-      const { id } = req.params;
-      const booking = await storage.getBooking(id);
-
-      if (!booking) {
-        return res.status(404).json({
-          message: "Rezerwacja nie została znaleziona",
-        });
-      }
-
-      res.json({ booking });
-    } catch (error: any) {
       res.status(500).json({
         message: "Błąd serwera: " + error.message,
       });
