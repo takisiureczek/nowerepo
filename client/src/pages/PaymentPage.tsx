@@ -1,15 +1,14 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import { type BookingSummary, type InsertBookingPayment } from "@shared/schema";
+import { type BookingSummary } from "@shared/schema";
 import { BookingHeader } from "@/components/BookingHeader";
 import { ProgressIndicator } from "@/components/ProgressIndicator";
 import { BookingSummary as BookingSummaryComponent } from "@/components/BookingSummary";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Lock, Check } from "lucide-react";
@@ -17,14 +16,6 @@ import hotelImage from "@assets/stock_images/modern_hotel_room_in_0a135252.jpg";
 import visaLogo from "@assets/visa-logo.png";
 import mastercardLogo from "@assets/mastercard-logo.png";
 import blikLogo from "@assets/blik-logo.png";
-
-// Lazy load Stripe to avoid CDN loading issues
-const getStripePromise = () => {
-  if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-    throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
-  }
-  return loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
-};
 
 const bookingSummary: BookingSummary = {
   hotelName: "Noli Gdansk Old Town",
@@ -48,61 +39,18 @@ const bookingSummary: BookingSummary = {
   ],
 };
 
-// Stripe Checkout Form Component
-function StripeCheckoutFormInner({ bookingId, onSuccess, paymentIntentId }: { bookingId: string; onSuccess: () => void; paymentIntentId: string }) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [, navigate] = useLocation();
+function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!stripe || !elements) {
-      return;
-    }
-
     setIsProcessing(true);
 
     try {
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: `${window.location.origin}/payment`,
-        },
-        redirect: "if_required",
-      });
-
-      if (error) {
-        console.error("❌ Stripe payment error:", error);
-        toast({
-          title: "Płatność nie powiodła się",
-          description: error.message || "Wystąpił błąd podczas przetwarzania płatności. Spróbuj ponownie.",
-          variant: "destructive",
-        });
-        setIsProcessing(false);
-        return;
-      }
-
-      // Verify payment succeeded
-      if (!paymentIntent || paymentIntent.status !== "succeeded") {
-        console.error("❌ Payment not succeeded. Status:", paymentIntent?.status);
-        toast({
-          title: "Płatność nie została zatwierdzona",
-          description: "Płatność wymaga dodatkowych kroków lub została odrzucona. Spróbuj ponownie.",
-          variant: "destructive",
-        });
-        setIsProcessing(false);
-        return;
-      }
-
-      console.log("✅ Payment succeeded in Stripe:", paymentIntent.id);
-
-      // Now update backend with successful payment
       const response = await apiRequest("PATCH", `/api/bookings/${bookingId}/payment`, {
-        paymentMethod: "card",
-        paymentIntentId: paymentIntent.id,
+        paymentMethod: paymentMethod,
       });
 
       const result = await response.json();
@@ -137,14 +85,127 @@ function StripeCheckoutFormInner({ bookingId, onSuccess, paymentIntentId }: { bo
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="stripe-payment-element">
-        <PaymentElement 
-          options={{
-            layout: "tabs",
-            paymentMethodOrder: ["card", "p24"],
-          }}
-        />
+      {/* Payment Method Tabs */}
+      <div className="flex border-b border-gray-200">
+        <button
+          type="button"
+          onClick={() => setPaymentMethod("card")}
+          className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
+            paymentMethod === "card"
+              ? "border-[#0071C2] text-[#0071C2]"
+              : "border-transparent text-gray-600 hover:text-gray-900"
+          }`}
+          data-testid="tab-card"
+        >
+          <div className="flex items-center justify-center gap-2">
+            <span>Karta</span>
+            <div className="flex gap-1">
+              <img src={visaLogo} alt="Visa" className="h-3 object-contain" />
+              <img src={mastercardLogo} alt="Mastercard" className="h-3 object-contain" />
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPaymentMethod("blik")}
+          className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-colors ${
+            paymentMethod === "blik"
+              ? "border-[#0071C2] text-[#0071C2]"
+              : "border-transparent text-gray-600 hover:text-gray-900"
+          }`}
+          data-testid="tab-blik"
+        >
+          <div className="flex items-center justify-center gap-2">
+            <span>BLIK</span>
+            <img src={blikLogo} alt="BLIK" className="h-3 object-contain" />
+          </div>
+        </button>
       </div>
+
+      {/* Card Payment Form */}
+      {paymentMethod === "card" && (
+        <div className="space-y-4 pt-4">
+          <div>
+            <Label htmlFor="cardNumber" className="text-sm font-medium">
+              Numer karty
+            </Label>
+            <Input
+              id="cardNumber"
+              type="text"
+              placeholder="1234 5678 9012 3456"
+              className="mt-1"
+              data-testid="input-card-number"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="cardExpiry" className="text-sm font-medium">
+                Data ważności
+              </Label>
+              <Input
+                id="cardExpiry"
+                type="text"
+                placeholder="MM/RR"
+                className="mt-1"
+                data-testid="input-card-expiry"
+              />
+            </div>
+            <div>
+              <Label htmlFor="cardCvc" className="text-sm font-medium">
+                CVC
+              </Label>
+              <Input
+                id="cardCvc"
+                type="text"
+                placeholder="123"
+                className="mt-1"
+                data-testid="input-card-cvc"
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="cardName" className="text-sm font-medium">
+              Imię i nazwisko na karcie
+            </Label>
+            <Input
+              id="cardName"
+              type="text"
+              placeholder="Jan Kowalski"
+              className="mt-1"
+              data-testid="input-card-name"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* BLIK Payment Form */}
+      {paymentMethod === "blik" && (
+        <div className="space-y-4 pt-4">
+          <div>
+            <Label htmlFor="blikCode" className="text-sm font-medium">
+              Kod BLIK
+            </Label>
+            <Input
+              id="blikCode"
+              type="text"
+              placeholder="123 456"
+              maxLength={7}
+              className="mt-1 text-center text-2xl font-mono tracking-widest"
+              data-testid="input-blik-code"
+            />
+          </div>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-900">
+              <strong>Jak działa płatność BLIK?</strong>
+            </p>
+            <ol className="text-sm text-blue-800 mt-2 space-y-1 list-decimal list-inside">
+              <li>Wpisz 6-cyfrowy kod z aplikacji bankowej</li>
+              <li>Kliknij "Zarezerwuj i zapłać"</li>
+              <li>Potwierdź transakcję w aplikacji bankowej</li>
+            </ol>
+          </div>
+        </div>
+      )}
 
       {/* Marketing Consent */}
       <div className="pt-4 border-t border-gray-200">
@@ -176,7 +237,7 @@ function StripeCheckoutFormInner({ bookingId, onSuccess, paymentIntentId }: { bo
       <div className="pt-6">
         <Button
           type="submit"
-          disabled={isProcessing || !stripe || !elements}
+          disabled={isProcessing}
           className="w-full h-[52px] bg-[#0071C2] hover:bg-[#00509E] text-white font-semibold text-base flex items-center justify-center gap-2 rounded-lg"
           data-testid="button-complete-booking"
         >
@@ -201,24 +262,17 @@ export default function PaymentPage() {
   const [, navigate] = useLocation();
   const [isSuccess, setIsSuccess] = useState(false);
   const [bookingId, setBookingId] = useState<string | null>(null);
-  const [clientSecret, setClientSecret] = useState<string>("");
-  const [paymentIntentId, setPaymentIntentId] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [stripePromise] = useState(() => getStripePromise());
   const [bookingSummaryState, setBookingSummaryState] = useState<BookingSummary>(bookingSummary);
   const { toast } = useToast();
 
-  // Get booking code from URL query params
   const urlParams = new URLSearchParams(window.location.search);
   const bookingCode = urlParams.get("b");
 
-  // Fetch booking data by token
   const { data: tokenBookingData, isLoading: isLoadingToken } = useQuery<{ booking: any }>({
     queryKey: ["/api/bookings/token", bookingCode],
     enabled: !!bookingCode,
   });
 
-  // If booking is already paid, show success message
   if (tokenBookingData?.booking && tokenBookingData.booking.status === "paid") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -237,14 +291,12 @@ export default function PaymentPage() {
     );
   }
 
-  // Update booking summary when token data is loaded
   useEffect(() => {
     if (tokenBookingData?.booking) {
       const booking = tokenBookingData.booking;
       
       console.log("💳 PaymentPage - Loaded booking data:", booking);
       
-      // Helper function for proper Polish plural forms
       const getRoomText = (rooms: number) => {
         if (rooms === 1) return "pokój";
         if (rooms >= 2 && rooms <= 4) return "pokoje";
@@ -260,7 +312,6 @@ export default function PaymentPage() {
       const roomCount = booking.rooms || 1;
       const guestCount = booking.guests;
       
-      // Update booking summary with data from token
       setBookingSummaryState({
         hotelName: booking.hotelName,
         hotelImage: booking.hotelImage || hotelImage,
@@ -285,22 +336,18 @@ export default function PaymentPage() {
     }
   }, [tokenBookingData]);
 
-  // Check if booking ID exists and create payment intent
   useEffect(() => {
-    // First check if we have bookingId from token data
     if (tokenBookingData?.booking) {
       const booking = tokenBookingData.booking;
       
-      // If booking is already paid, don't create new payment intent
       if (booking.status === "paid") {
-        console.log("✅ Booking already paid - skipping payment intent creation");
-        setIsLoading(false);
+        console.log("✅ Booking already paid - skipping");
         return;
       }
       
-      // Store bookingId in sessionStorage for later use
       sessionStorage.setItem("bookingId", booking.id);
       setBookingId(booking.id);
+      return;
     }
     
     const storedBookingId = sessionStorage.getItem("bookingId");
@@ -310,60 +357,12 @@ export default function PaymentPage() {
       return;
     }
     
-    // If we already set bookingId from token data, skip
     if (bookingId) {
       return;
     }
     
     setBookingId(storedBookingId);
-
-    // Fetch booking data from backend to get price
-    fetch(`/api/bookings/${storedBookingId}`)
-      .then((res) => {
-        console.log("📡 GET /api/bookings response:", res.status);
-        if (!res.ok) {
-          throw new Error(`Failed to fetch booking: ${res.status} ${res.statusText}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        console.log("📦 Booking data received:", data);
-        if (!data.booking) {
-          throw new Error("No booking data in response");
-        }
-        const actualPrice = parseFloat(data.booking.totalPrice);
-        console.log("💰 Creating payment intent with price:", actualPrice);
-
-        return apiRequest("POST", "/api/create-payment-intent", { 
-          amount: actualPrice,
-          bookingId: storedBookingId 
-        });
-      })
-      .then((res) => {
-        console.log("📡 Payment intent response:", res.status);
-        return res.json();
-      })
-      .then((data) => {
-        console.log("📦 Payment intent data:", data);
-        if (data.clientSecret && data.paymentIntentId) {
-          setClientSecret(data.clientSecret);
-          setPaymentIntentId(data.paymentIntentId);
-          setIsLoading(false);
-        } else {
-          throw new Error("No client secret or payment intent ID returned from Stripe");
-        }
-      })
-      .catch((error) => {
-        console.error("❌ Payment initialization error:", error);
-        toast({
-          title: "Błąd",
-          description: error.message || "Nie udało się zainicjować płatności",
-          variant: "destructive",
-        });
-        console.error("Payment intent error:", error);
-        setIsLoading(false);
-      });
-  }, [navigate, toast]);
+  }, [navigate, tokenBookingData, bookingId]);
 
   return (
     <div className="min-h-screen bg-[#F5F5F5]">
@@ -372,16 +371,13 @@ export default function PaymentPage() {
 
       <div className="max-w-[1140px] mx-auto lg:px-6 py-4 lg:py-8">
         <div className="flex flex-col lg:grid lg:grid-cols-5 lg:gap-6">
-          {/* Booking Summary - on top for mobile, sidebar for desktop */}
           <div className="lg:col-span-2">
             <div className="lg:sticky lg:top-4">
               <BookingSummaryComponent summary={bookingSummaryState} />
             </div>
           </div>
 
-          {/* Payment - full width on mobile, right column on desktop */}
           <div className="lg:col-span-3">
-            {/* Success Message */}
             {isSuccess && (
               <div className="bg-green-50 border-2 border-green-500 rounded-lg p-6 mb-6">
                 <div className="flex items-center gap-4">
@@ -393,17 +389,16 @@ export default function PaymentPage() {
                       Rezerwacja potwierdzona!
                     </h2>
                     <p className="text-green-800">
-                      Dziękujemy za rezerwację w Noli Gdansk Old Town. Potwierdzenie zostało wysłane na podany adres e-mail.
+                      Dziękujemy za rezerwację. Potwierdzenie zostało wysłane na podany adres e-mail.
                     </p>
                   </div>
                 </div>
               </div>
             )}
-            {/* Payment Online Header */}
+
             <div className="bg-white lg:rounded-lg border-y border-[#E7E7E7] lg:border-x shadow-[0_1px_3px_rgba(0,0,0,0.1)] p-4 lg:p-6 mb-4 lg:mb-6">
               <h2 className="text-lg font-semibold mb-2">Zapłać online</h2>
               <p className="text-sm text-gray-600">Zapłacisz po dokonaniu rezerwacji.</p>
-              {/* Payment method icons row */}
               <div className="flex items-center gap-3 mt-4">
                 <img src={visaLogo} alt="Visa" className="h-4 object-contain" />
                 <img src={mastercardLogo} alt="Mastercard" className="h-4 object-contain" />
@@ -411,50 +406,25 @@ export default function PaymentPage() {
               </div>
             </div>
 
-            {/* Payment Method Selection */}
             <div className="bg-white lg:rounded-lg border-y border-[#E7E7E7] lg:border-x shadow-[0_1px_3px_rgba(0,0,0,0.1)] p-4 lg:p-6 mb-4 lg:mb-6">
               <h3 className="text-lg font-semibold mb-4">Jak chcesz zapłacić?</h3>
 
-              {/* Stripe Payment Form */}
-              {(isLoading || isLoadingToken) && (
+              {isLoadingToken ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="animate-spin w-8 h-8 border-4 border-[#0071C2] border-t-transparent rounded-full" />
                 </div>
-              )}
-
-              {!isLoading && !isLoadingToken && clientSecret && bookingId && paymentIntentId && (
-                <div>
-                  <Elements stripe={stripePromise} options={{
-                    clientSecret,
-                    appearance: {
-                      theme: 'stripe' as const,
-                      variables: {
-                        colorPrimary: '#0071C2',
-                        colorBackground: '#ffffff',
-                        colorText: '#1a1a1a',
-                        colorDanger: '#D4111E',
-                        fontFamily: 'Arial, Helvetica, sans-serif',
-                        borderRadius: '8px',
-                      },
-                    },
-                  }}>
-                    <StripeCheckoutFormInner 
-                      bookingId={bookingId} 
-                      onSuccess={() => setIsSuccess(true)}
-                      paymentIntentId={paymentIntentId}
-                    />
-                  </Elements>
-                </div>
-              )}
-
-              {!isLoading && !clientSecret && (
+              ) : bookingId ? (
+                <PaymentFormInner 
+                  bookingId={bookingId} 
+                  onSuccess={() => setIsSuccess(true)}
+                />
+              ) : (
                 <div className="text-center py-8 text-red-600">
                   Nie udało się załadować formularza płatności. Odśwież stronę.
                 </div>
               )}
             </div>
 
-            {/* Reservation Conditions Link */}
             <div className="text-center">
               <a href="#" className="text-[#0071C2] text-sm underline" data-testid="link-conditions">
                 Jakie są warunki rezerwacji?
