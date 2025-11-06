@@ -113,8 +113,16 @@ export default function AdminDashboardPage() {
       }
 
       // Check for payment method selection (admin notification)
+      console.log("🔍 Checking payment method change:", {
+        bookingId: current.id,
+        previousMethod: previous.paymentMethod,
+        currentMethod: current.paymentMethod,
+        willTrigger: !previous.paymentMethod && current.paymentMethod
+      });
+      
       if (!previous.paymentMethod && current.paymentMethod) {
         const methodName = current.paymentMethod === "card" ? "💳 Płatność kartą" : "🔵 Płatność BLIK";
+        console.log("🔔 TRIGGERING PAYMENT METHOD TOAST:", methodName);
         toast({
           title: "Metoda płatności wybrana",
           description: `${methodName} - ${current.firstName || 'Klient'} ${current.lastName || ''}`,

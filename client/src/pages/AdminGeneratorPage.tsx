@@ -198,7 +198,12 @@ export default function AdminGeneratorPage() {
         vatAmount: parseFloat(calculatedVat),
         cityTax: parseFloat(calculatedCityTax),
       };
-      console.log("Sending booking data:", bookingData);
+      console.log("🔍 RAW FORM DATA:", data);
+      console.log("🔍 PAYMENT TOGGLES:", {
+        cardPaymentEnabled: data.cardPaymentEnabled,
+        blikPaymentEnabled: data.blikPaymentEnabled
+      });
+      console.log("🔍 FINAL BOOKING DATA:", bookingData);
       const response = await apiRequest("POST", "/api/admin/generate-link", bookingData);
       const result = await response.json();
       console.log("Response:", result);
