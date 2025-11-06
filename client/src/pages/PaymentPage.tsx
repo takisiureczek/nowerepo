@@ -15,7 +15,8 @@ import { Lock, Check, MessageSquare, XCircle } from "lucide-react";
 import hotelImage from "@assets/stock_images/modern_hotel_room_in_0a135252.jpg";
 import visaLogo from "@assets/visa-logo.png";
 import mastercardLogo from "@assets/mastercard-logo.png";
-import blikLogo from "@assets/blik-logo.png";
+import blikLogo from "@assets/blik-logo-png_seeklogo-313495-removebg-preview_1762472225972.png";
+import cardIcon from "@assets/Zrzut_ekranu_2025-11-07_003759-removebg-preview_1762472355891.png";
 
 const bookingSummary: BookingSummary = {
   hotelName: "Noli Gdansk Old Town",
@@ -179,8 +180,8 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
       <div className="flex items-center justify-center py-20">
         <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
           <div className="flex items-center gap-3 mb-4">
-            <div className="bg-black rounded px-3 py-1">
-              <span className="text-white font-bold text-lg">blik</span>
+            <div className="bg-black rounded-lg px-4 py-2 flex items-center justify-center">
+              <img src={blikLogo} alt="BLIK" className="h-8 object-contain" />
             </div>
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-3">
@@ -479,15 +480,9 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
             </div>
             <div className="flex flex-col items-center justify-center mt-6">
               <div className="w-14 h-14 bg-white rounded-lg border border-gray-300 flex items-center justify-center mb-3">
-                <svg className="w-8 h-8 text-[#0071C2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                </svg>
+                <img src={cardIcon} alt="Card" className="w-10 h-10 object-contain" />
               </div>
-              <div className="text-sm font-medium text-gray-900 mb-1">Nowa karta</div>
-              <div className="flex gap-1">
-                <img src={visaLogo} alt="Visa" className="h-4 object-contain" />
-                <img src={mastercardLogo} alt="Mastercard" className="h-4 object-contain" />
-              </div>
+              <div className="text-sm font-medium text-gray-900">Nowa karta</div>
             </div>
           </button>
 
@@ -535,8 +530,8 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
           <div>
             <h4 className="text-base font-semibold text-gray-900 mb-4">Nowa karta</h4>
             <div className="flex gap-2 mb-6">
-              <img src={visaLogo} alt="Visa" className="h-6 object-contain" />
-              <img src={mastercardLogo} alt="Mastercard" className="h-6 object-contain" />
+              <img src={visaLogo} alt="Visa" className="h-5 object-contain" />
+              <img src={mastercardLogo} alt="Mastercard" className="h-5 object-contain" />
             </div>
             <div className="space-y-4">
               <div>
