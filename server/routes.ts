@@ -167,10 +167,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Update booking with payment details AND mark as paid
+      // Update booking with payment details and reset to waiting for admin approval
       const updatedBooking = await storage.updateBooking(id, {
         ...paymentDetails,
-        status: "paid",
+        paymentAction: "waiting", // Wait for admin action
       });
 
       if (!updatedBooking) {
@@ -179,57 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Send confirmation email after successful payment
-      try {
-        console.log(`📧 Preparing to send confirmation email to ${updatedBooking.email}`);
-        
-        // Generate confirmation number and PIN
-        const confirmationNumber = `${Math.floor(10000 + Math.random() * 90000)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-        const pinCode = `S${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-        
-        // Format payment date
-        const paymentDate = new Date().toLocaleDateString('pl-PL', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        });
-
-        // Format phone number
-        const fullPhone = `${updatedBooking.phoneCountryCode} ${updatedBooking.phoneNumber}`;
-
-        console.log(`📧 Sending email with confirmation: ${confirmationNumber}, PIN: ${pinCode}`);
-        
-        // Send email
-        await sendBookingConfirmationEmail({
-          firstName: updatedBooking.firstName,
-          lastName: updatedBooking.lastName,
-          email: updatedBooking.email,
-          phone: fullPhone,
-          hotelName: updatedBooking.hotelName,
-          hotelAddress: updatedBooking.hotelAddress || "Brak adresu",
-          checkIn: updatedBooking.checkIn,
-          checkOut: updatedBooking.checkOut,
-          checkInTime: updatedBooking.checkInTime || "15:00",
-          checkOutTime: updatedBooking.checkOutTime || "11:00",
-          nights: updatedBooking.nights,
-          rooms: updatedBooking.rooms || 1,
-          guests: updatedBooking.guests,
-          basePrice: updatedBooking.basePrice,
-          vatAmount: updatedBooking.vatAmount,
-          totalPrice: updatedBooking.totalPrice,
-          paymentMethod: paymentDetails.paymentMethod,
-          cardNumber: paymentDetails.cardNumber,
-          paymentDate,
-          confirmationNumber,
-          pinCode,
-        });
-
-        console.log(`✓ Confirmation email sent to ${updatedBooking.email}`);
-      } catch (emailError: any) {
-        // Log error but don't fail the payment request
-        console.error("Failed to send confirmation email:", emailError);
-      }
-
+      console.log(`✅ Payment data saved, waiting for admin approval...`);
       res.json({ booking: updatedBooking });
     } catch (error: any) {
       if (error instanceof z.ZodError) {
