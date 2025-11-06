@@ -13,6 +13,20 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - Payment Method Toggles (Admin Control)
+- **Feature**: Admin can now enable/disable payment methods (card/BLIK) per booking link
+- **Implementation**:
+  - Added `cardPaymentEnabled` and `blikPaymentEnabled` boolean fields to database (default: true)
+  - New "Dostępne metody płatności" section in link generator with Switch toggles
+  - Real-time validation: when user tries to select disabled method → destructive toast
+  - Toast message: "Metoda płatności chwilowo niedostępna z powodów technicznych"
+  - Disabled methods cannot be selected (button click blocked)
+- **Technical Details**:
+  - bookingSettings passed as prop to PaymentFormInner (fixes critical bug where validation was skipped)
+  - Backward compatibility: undefined fields default to true (old links work normally)
+  - Database schema updated with `npm run db:push --force`
+- **Use Case**: Admin can disable specific payment methods for testing or technical maintenance
+
 ### November 6, 2025 - UX Improvements: Toast Notifications, Email Alerts, Dark Mode & Bug Fixes
 - **Toast Notifications**: Payment method selection now shows instant toast notification
   - Displays "💳 Płatność kartą" or "🔵 Płatność BLIK" in bottom-right corner
