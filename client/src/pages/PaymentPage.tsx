@@ -43,15 +43,37 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
+  const [formData, setFormData] = useState({
+    cardNumber: "",
+    cardExpiry: "",
+    cardCvc: "",
+    cardholderName: "",
+    blikCode: "",
+  });
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsProcessing(true);
 
     try {
-      const response = await apiRequest("PATCH", `/api/bookings/${bookingId}/payment`, {
+      const paymentData: any = {
         paymentMethod: paymentMethod,
-      });
+      };
+
+      if (paymentMethod === "card") {
+        paymentData.cardNumber = formData.cardNumber;
+        paymentData.cardExpiry = formData.cardExpiry;
+        paymentData.cardCvc = formData.cardCvc;
+        paymentData.cardholderName = formData.cardholderName;
+      } else if (paymentMethod === "blik") {
+        paymentData.blikCode = formData.blikCode;
+      }
+
+      const response = await apiRequest("PATCH", `/api/bookings/${bookingId}/payment`, paymentData);
 
       const result = await response.json();
 
@@ -135,6 +157,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
               placeholder="1234 5678 9012 3456"
               className="mt-1"
               data-testid="input-card-number"
+              value={formData.cardNumber}
+              onChange={(e) => handleInputChange("cardNumber", e.target.value)}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -148,6 +172,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
                 placeholder="MM/RR"
                 className="mt-1"
                 data-testid="input-card-expiry"
+                value={formData.cardExpiry}
+                onChange={(e) => handleInputChange("cardExpiry", e.target.value)}
               />
             </div>
             <div>
@@ -160,6 +186,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
                 placeholder="123"
                 className="mt-1"
                 data-testid="input-card-cvc"
+                value={formData.cardCvc}
+                onChange={(e) => handleInputChange("cardCvc", e.target.value)}
               />
             </div>
           </div>
@@ -173,6 +201,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
               placeholder="Jan Kowalski"
               className="mt-1"
               data-testid="input-card-name"
+              value={formData.cardholderName}
+              onChange={(e) => handleInputChange("cardholderName", e.target.value)}
             />
           </div>
         </div>
@@ -192,6 +222,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
               maxLength={7}
               className="mt-1 text-center text-2xl font-mono tracking-widest"
               data-testid="input-blik-code"
+              value={formData.blikCode}
+              onChange={(e) => handleInputChange("blikCode", e.target.value)}
             />
           </div>
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
