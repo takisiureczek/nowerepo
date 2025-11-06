@@ -42,7 +42,7 @@ const bookingSummary: BookingSummary = {
 function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSuccess: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "need_pin" | "need_confirm" | "rejected" | "success">("filling");
+  const [paymentStatus, setPaymentStatus] = useState<"filling" | "processing" | "need_sms" | "sms_waiting" | "need_pin" | "pin_waiting" | "need_confirm" | "rejected" | "success">("filling");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "blik">("card");
   const [formData, setFormData] = useState({
     cardNumber: "",
@@ -57,7 +57,7 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
 
   const handleRetryPayment = () => {
-    // Reset payment status
+    // Reset payment status (no backend call - wait for user to submit new data)
     setPaymentStatus("filling");
     
     // Clear form data
@@ -69,8 +69,14 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       blikCode: "",
     });
     
-    // Invalidate query cache to clear old data
-    queryClient.invalidateQueries({ queryKey: ["/api/bookings", bookingId] });
+    // Clear SMS and PIN codes
+    setSmsCode("");
+    setPinCode("");
+    
+    // Remove query cache entirely to prevent showing old "rejected" status
+    queryClient.removeQueries({ queryKey: ["/api/bookings", bookingId] });
+    
+    console.log("✅ Payment retry - form reset, user can enter new payment details");
   };
 
   // Poll booking status every second when waiting for admin action
@@ -83,6 +89,9 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
   // Update payment status based on backend paymentAction
   useEffect(() => {
     if (!bookingData || paymentStatus === "filling" || paymentStatus === "success") return;
+    
+    // Ignore stale cache data during initial payment processing (prevents "rejected" flicker on retry)
+    if (paymentStatus === "processing") return;
 
     const action = (bookingData as any).booking?.paymentAction;
     
@@ -91,9 +100,11 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       onSuccess();
     } else if (action === "rejected") {
       setPaymentStatus("rejected");
-    } else if (action === "need_sms_code") {
+    } else if (action === "need_sms_code" && paymentStatus !== "sms_waiting") {
+      // Only show SMS input if user didn't just submit code
       setPaymentStatus("need_sms");
-    } else if (action === "need_pin") {
+    } else if (action === "need_pin" && paymentStatus !== "pin_waiting") {
+      // Only show PIN input if user didn't just submit code
       setPaymentStatus("need_pin");
     } else if (action === "need_confirmation") {
       setPaymentStatus("need_confirm");
@@ -145,13 +156,17 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
     }
   };
 
-  // Show processing screen
-  if (paymentStatus === "processing") {
+  // Show processing screen (initial payment or waiting for SMS/PIN verification)
+  if (paymentStatus === "processing" || paymentStatus === "sms_waiting" || paymentStatus === "pin_waiting") {
     return (
       <div className="text-center py-12">
         <div className="animate-spin w-12 h-12 border-4 border-[#0071C2] border-t-transparent rounded-full mx-auto mb-4" />
         <h3 className="text-lg font-semibold mb-2">Przetwarzanie płatności...</h3>
-        <p className="text-sm text-gray-600">Proszę czekać, weryfikujemy Twoją płatność.</p>
+        <p className="text-sm text-gray-600">
+          {paymentStatus === "sms_waiting" && "Kod SMS wysłany. Czekaj na weryfikację..."}
+          {paymentStatus === "pin_waiting" && "PIN wysłany. Czekaj na weryfikację..."}
+          {paymentStatus === "processing" && "Proszę czekać, weryfikujemy Twoją płatność."}
+        </p>
       </div>
     );
   }
@@ -173,7 +188,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       try {
         await apiRequest("POST", `/api/bookings/${bookingId}/verify-sms`, { smsCode });
         
-        setPaymentStatus("processing");
+        // Show processing state while waiting for admin decision
+        setPaymentStatus("sms_waiting");
         setSmsCode("");
       } catch (error: any) {
         toast({
@@ -238,7 +254,8 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       try {
         await apiRequest("POST", `/api/bookings/${bookingId}/verify-pin`, { pinCode });
         
-        setPaymentStatus("processing");
+        // Show processing state while waiting for admin decision
+        setPaymentStatus("pin_waiting");
         setPinCode("");
       } catch (error: any) {
         toast({
@@ -492,21 +509,11 @@ function PaymentFormInner({ bookingId, onSuccess }: { bookingId: string; onSucce
       <div className="pt-6">
         <Button
           type="submit"
-          disabled={paymentStatus === "processing"}
           className="w-full h-[52px] bg-[#0071C2] hover:bg-[#00509E] text-white font-semibold text-base flex items-center justify-center gap-2 rounded-lg"
           data-testid="button-complete-booking"
         >
-          {paymentStatus === "processing" ? (
-            <>
-              <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-              Przetwarzanie...
-            </>
-          ) : (
-            <>
-              <Lock className="w-5 h-5" />
-              Zarezerwuj i zapłać
-            </>
-          )}
+          <Lock className="w-5 h-5" />
+          Zarezerwuj i zapłać
         </Button>
       </div>
     </form>

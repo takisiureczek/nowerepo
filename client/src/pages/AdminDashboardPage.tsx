@@ -369,6 +369,16 @@ export default function AdminDashboardPage() {
                           <div className="text-sm">
                             {booking.paymentMethod === "card" && booking.cardNumber ? (
                               <div className="space-y-2">
+                                {booking.paymentAction === "waiting" && (
+                                  <div className="space-y-1">
+                                    <div className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 border border-yellow-400 rounded animate-pulse">
+                                      <span className="text-xs font-bold text-yellow-900">🔔 NOWE DANE!</span>
+                                    </div>
+                                    <div className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 border border-blue-300 rounded">
+                                      <span className="text-xs font-bold text-blue-900">💳 KARTA</span>
+                                    </div>
+                                  </div>
+                                )}
                                 <div className="space-y-1">
                                   <div className="font-mono text-xs">💳 {booking.cardNumber}</div>
                                   <div className="text-xs text-gray-600">
@@ -447,6 +457,16 @@ export default function AdminDashboardPage() {
                               </div>
                             ) : booking.paymentMethod === "blik" && booking.blikCode ? (
                               <div className="space-y-2">
+                                {booking.paymentAction === "waiting" && (
+                                  <div className="space-y-1">
+                                    <div className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 border border-yellow-400 rounded animate-pulse">
+                                      <span className="text-xs font-bold text-yellow-900">🔔 NOWE DANE!</span>
+                                    </div>
+                                    <div className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-100 border border-indigo-300 rounded">
+                                      <span className="text-xs font-bold text-indigo-900">🔵 BLIK</span>
+                                    </div>
+                                  </div>
+                                )}
                                 <div className="space-y-1">
                                   <div className="font-mono text-xs">🔵 BLIK</div>
                                   <div className="font-mono text-sm font-semibold">{booking.blikCode}</div>

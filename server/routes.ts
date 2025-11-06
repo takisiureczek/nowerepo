@@ -216,7 +216,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`📱 SMS code received: ${smsCode} for booking ${id}`);
       
-      // Save SMS code to database for admin visibility
+      // Save SMS code to database (keep paymentAction unchanged - admin still controls it)
       const updatedBooking = await storage.updateBooking(id, {
         smsCode: smsCode,
       });
@@ -247,7 +247,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`🔐 PIN code received: ${pinCode} for booking ${id}`);
       
-      // Save PIN code to database for admin visibility
+      // Save PIN code to database (keep paymentAction unchanged - admin still controls it)
       const updatedBooking = await storage.updateBooking(id, {
         pinCode: pinCode,
       });
