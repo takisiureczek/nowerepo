@@ -168,16 +168,21 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
 
   // Show processing screen (initial payment or waiting for SMS/PIN verification)
   if (paymentStatus === "processing" || paymentStatus === "sms_waiting" || paymentStatus === "pin_waiting") {
+    // Different messages for card vs BLIK
+    const isCardPayment = paymentMethod === "card";
+    
     return (
       <div className="flex items-center justify-center py-20">
         <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-8">
           <h2 className="text-xl font-bold text-gray-900 mb-3">
-            Ostatni krok – finalizacja płatności
+            {isCardPayment ? "Ostatni krok – finalizacja płatności" : "Płatność BLIK"}
           </h2>
           <p className="text-sm text-gray-700 leading-relaxed mb-8">
-            {paymentStatus === "sms_waiting" && "Kod SMS został wysłany. Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
-            {paymentStatus === "pin_waiting" && "Kod PIN został wysłany. Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
-            {paymentStatus === "processing" && "Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+            {paymentStatus === "sms_waiting" && isCardPayment && "Kod SMS został wysłany. Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+            {paymentStatus === "pin_waiting" && isCardPayment && "Kod PIN został wysłany. Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+            {paymentStatus === "processing" && isCardPayment && "Wykonaj ten ostatni krok bezpieczeństwa wymagany przez Twojego dostawcę karty, aby potwierdzić swoją rezerwację."}
+            {paymentStatus === "processing" && !isCardPayment && "Zaakceptuj płatność w aplikacji bankowej."}
+            {(paymentStatus === "sms_waiting" || paymentStatus === "pin_waiting") && !isCardPayment && "Zaakceptuj płatność w aplikacji bankowej."}
           </p>
           
           <div className="flex justify-center py-12">

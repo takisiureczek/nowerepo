@@ -375,6 +375,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         vatAmount: bookingData.vatAmount.toString(),
         cityTax: bookingData.cityTax.toString(),
         totalPrice: bookingData.totalPrice.toString(),
+        cardPaymentEnabled: bookingData.cardPaymentEnabled,
+        blikPaymentEnabled: bookingData.blikPaymentEnabled,
         linkToken: token,
         linkExpiry: expiry.toISOString(),
       });
