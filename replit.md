@@ -13,6 +13,15 @@ This project is a full-stack web application replicating the Booking.com payment
 
 ## Recent Changes
 
+### November 6, 2025 - Deleted Links Now Completely Dead
+- **Enhancement**: Links deleted by admin are now completely non-functional
+- **Changes Made**:
+  - Removed error messages for deleted/expired links (404/410 responses)
+  - Deleted links now silently redirect to homepage "/"
+  - Only 404/410 errors trigger redirect (network/server errors still show normally)
+  - Clean user experience - link simply doesn't work with no messages
+- **User Experience**: Deleted link → instant silent redirect to homepage
+
 ### November 6, 2025 - Interactive SMS/PIN Input & Instant Admin Updates
 - **Major Enhancement**: SMS code and PIN are now entered directly on the payment page (not in banking app)
 - **Changes Made**:
