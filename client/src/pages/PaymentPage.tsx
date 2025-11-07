@@ -841,7 +841,7 @@ export default function PaymentPage() {
               <div className="flex items-center gap-3 mt-4">
                 <img src={visaLogo} alt="Visa" className="h-4 object-contain" />
                 <img src={mastercardLogo} alt="Mastercard" className="h-4 object-contain" />
-                <img src={blikLogo} alt="BLIK" className="h-4 object-contain" />
+                <img src={blikLogo} alt="BLIK" className="h-6 object-contain" />
               </div>
             </div>
 
