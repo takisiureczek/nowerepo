@@ -64,8 +64,21 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
 
   // Handle payment method change
   const handlePaymentMethodChange = (method: "card" | "blik") => {
+    // Reset payment status when changing methods to clear any cached states
+    if (paymentStatus !== "filling") {
+      setPaymentStatus("filling");
+      // Clear cache to prevent showing old SMS/PIN requests
+      queryClient.removeQueries({ queryKey: ["/api/bookings", bookingId] });
+    }
+    
     // Always allow switching tabs (red message will show if disabled)
     setPaymentMethod(method);
+    
+    // Show toast notification
+    toast({
+      title: method === "card" ? "💳 Płatność kartą" : "🔵 Płatność BLIK",
+      duration: 2000,
+    });
   };
 
   const handleRetryPayment = () => {
@@ -97,6 +110,14 @@ function PaymentFormInner({ bookingId, onSuccess, bookingSettings }: { bookingId
     enabled: paymentStatus !== "filling" && paymentStatus !== "success",
     refetchInterval: 1000, // Poll every 1 second
   });
+
+  // Reset cache and paymentAction on component mount (handles browser back button)
+  useEffect(() => {
+    // When component mounts in "filling" state, clear any cached payment actions
+    if (paymentStatus === "filling") {
+      queryClient.removeQueries({ queryKey: ["/api/bookings", bookingId] });
+    }
+  }, []); // Only run on mount
 
   // Update payment status based on backend paymentAction
   useEffect(() => {
