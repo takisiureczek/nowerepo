@@ -33,6 +33,7 @@ const bookingSchema = z.object({
   totalPrice: z.coerce.number().min(0, "Całkowita cena musi być większa lub równa 0"),
   cardPaymentEnabled: z.boolean().default(true),
   blikPaymentEnabled: z.boolean().default(true),
+  isCottage: z.boolean().default(false),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -107,6 +108,7 @@ export default function AdminGeneratorPage() {
       totalPrice: 1126.50,
       cardPaymentEnabled: true,
       blikPaymentEnabled: true,
+      isCottage: false,
     },
   });
 
@@ -723,6 +725,36 @@ export default function AdminGeneratorPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Property Type Configuration */}
+                <div className="pt-4 space-y-4">
+                  <h3 className="text-sm font-semibold">Typ nieruchomości</h3>
+                  <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+                    <FormField
+                      control={bookingForm.control}
+                      name="isCottage"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between space-x-2">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base font-normal">
+                              🏡 Domek
+                            </FormLabel>
+                            <p className="text-sm text-muted-foreground">
+                              Zaznacz dla domku (ukryje informację o pokojach)
+                            </p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-cottage"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
 
                 {/* Payment Methods Configuration */}
                 <div className="pt-4 space-y-4">

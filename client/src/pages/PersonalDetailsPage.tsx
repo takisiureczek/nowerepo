@@ -194,6 +194,7 @@ export default function PersonalDetailsPage() {
           "Bezpłatne Wi-Fi",
           "Parking",
         ],
+        isCottage: booking.isCottage || false,
       });
     }
   }, [tokenBookingData, bookingCode]);

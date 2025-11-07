@@ -377,6 +377,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalPrice: bookingData.totalPrice.toString(),
         cardPaymentEnabled: bookingData.cardPaymentEnabled,
         blikPaymentEnabled: bookingData.blikPaymentEnabled,
+        isCottage: bookingData.isCottage !== undefined ? bookingData.isCottage : false,
         linkToken: token,
         linkExpiry: expiry.toISOString(),
       });

@@ -207,32 +207,34 @@ export function BookingSummary({ summary }: BookingSummaryProps) {
           </div>
         </div>
 
-        {/* Divider */}
-        <div className="border-t border-[#E7E7E7] pt-4">
-          <div className="text-[12px] text-gray-700 mb-2">Wybrane opcje</div>
-          <button 
-            onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}
-            className="w-full flex items-center justify-between mb-2"
-            data-testid="button-expand-options"
-          >
-            <div className="text-[13px] font-bold" data-testid="text-room-type">
-              {summary.roomType}
-            </div>
-            {isOptionsExpanded ? (
-              <ChevronUp className="w-5 h-5 text-gray-600" />
-            ) : (
-              <ChevronDown className="w-5 h-5 text-gray-600" />
-            )}
-          </button>
-          <a 
-            href="#" 
-            onClick={(e) => { e.preventDefault(); setIsOptionsExpanded(!isOptionsExpanded); }}
-            className="text-[#0071C2] hover:underline text-[12px] font-medium"
-            data-testid="link-change-selection"
-          >
-            Zmień wybór
-          </a>
-        </div>
+        {/* Divider - Show room selection only if NOT a cottage */}
+        {!summary.isCottage && (
+          <div className="border-t border-[#E7E7E7] pt-4">
+            <div className="text-[12px] text-gray-700 mb-2">Wybrane opcje</div>
+            <button 
+              onClick={() => setIsOptionsExpanded(!isOptionsExpanded)}
+              className="w-full flex items-center justify-between mb-2"
+              data-testid="button-expand-options"
+            >
+              <div className="text-[13px] font-bold" data-testid="text-room-type">
+                {summary.roomType}
+              </div>
+              {isOptionsExpanded ? (
+                <ChevronUp className="w-5 h-5 text-gray-600" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-gray-600" />
+              )}
+            </button>
+            <a 
+              href="#" 
+              onClick={(e) => { e.preventDefault(); setIsOptionsExpanded(!isOptionsExpanded); }}
+              className="text-[#0071C2] hover:underline text-[12px] font-medium"
+              data-testid="link-change-selection"
+            >
+              Zmień wybór
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Fourth Section: Price Breakdown and Total */}

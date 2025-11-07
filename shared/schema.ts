@@ -34,6 +34,9 @@ export const bookings = pgTable("bookings", {
   cardPaymentEnabled: boolean("card_payment_enabled").notNull().default(true),
   blikPaymentEnabled: boolean("blik_payment_enabled").notNull().default(true),
   
+  // Property type (cottage vs hotel)
+  isCottage: boolean("is_cottage").notNull().default(false),
+  
   // Booking details
   hotelName: text("hotel_name").notNull(),
   hotelAddress: text("hotel_address"),
@@ -124,6 +127,7 @@ export const adminEditBookingSchema = z.object({
   totalPrice: z.number().min(0, "Całkowita cena musi być większa lub równa 0"),
   cardPaymentEnabled: z.boolean().default(true),
   blikPaymentEnabled: z.boolean().default(true),
+  isCottage: z.boolean().default(false),
 });
 
 export type InsertBookingPersonalDetails = z.infer<typeof insertBookingPersonalDetailsSchema>;
@@ -148,4 +152,5 @@ export type BookingSummary = {
   cityTax: number;
   totalPrice: number;
   features: string[];
+  isCottage?: boolean;
 };
